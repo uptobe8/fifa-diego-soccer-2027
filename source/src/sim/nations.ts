@@ -2377,7 +2377,7 @@ export const CLUBS: TeamIdentity[] = [
   },
   {
     "id": "c-ol",
-    "short": "COL",
+    "short": "COLY",
     "name": "Olympique de Lyon",
     "region": "Clubes · Francia",
     "primary": "#ffffff",

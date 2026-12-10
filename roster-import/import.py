@@ -38,7 +38,7 @@ alias={
  'CMIL':['A.C. Milan'],'CJUV':['Juventus FC','Juventus'],'CNAP':['S.S.C. Napoli','Napoli'],'CROM':['A.S. Roma'],'CLAZ':['S.S. Lazio'],
  'CATA':['Atalanta BC','Atalanta'],'CFIO':['ACF Fiorentina','Fiorentina'],'CBOL':['Bologna FC 1909','Bologna FC'],
  'CBAY':['Bayern Munich'],'CB04':['Bayer Leverkusen'],'CSVW':['Werder Bremen'],'CPSG':['Paris Saint-Germain F.C.','Paris Saint-Germain'],
- 'COM':['Olympique de Marseille','Marseille'],'COL':['Olympique Lyonnais','Lyon'],'CMON':['AS Monaco FC','AS Monaco'],
+ 'COM':['Olympique de Marseille','Marseille'],'COLY':['Olympique Lyonnais','Lyon'],'CMON':['AS Monaco FC','AS Monaco'],
  'CLOS':['Lille OSC','LOSC Lille'],'COGC':['OGC Nice'],'CRCL':['RC Lens'],'CSLB':['S.L. Benfica','Benfica'],'CFCP':['FC Porto','Porto'],
  'CSCP':['Sporting CP','Sporting Clube de Portugal'],'CAJA':['AFC Ajax','Ajax'],'CPSV':['PSV Eindhoven','PSV'],'CFEY':['Feyenoord Rotterdam'],
  'CBOC':['Club Atlético Boca Juniors'],'CRIV':['Club Atlético River Plate','River Plate'],'CFLA':['CR Flamengo','Flamengo'],
@@ -93,6 +93,16 @@ for national,key in [(False,'clubs'),(True,'nations')]:
         if len(players)<11 or not any(p['role']=='GK' for p in players):missing.append(code)
         else:result[code]={'name':name,'season':season,'source':'OpenFootballBase data-1.46.1','players':players}
         coverage.append({'code':code,'team':name,'count':len(players),'season':season,'roles':dict(collections.Counter(p['role'] for p in players))})
+overrides=json.loads(pathlib.Path(__file__).with_name('overrides.json').read_text())
+for code,entry in overrides.items():
+    result[code]=entry
+    missing=[x for x in missing if x!=code]
+    for row in coverage:
+        if row['code']==code:
+            row.update(count=len(entry['players']),season=entry['season'],roles=dict(collections.Counter(p['role'] for p in entry['players'])))
+assert len(mapping['nations'])==54 and len(mapping['clubs'])==78
+assert not set(mapping['nations']) & set(mapping['clubs'])
+assert len(result)==132, f"Missing team rosters: {missing}"
 OUT.mkdir(parents=True,exist_ok=True)
 (OUT/'rosters.json').write_text(json.dumps(result,ensure_ascii=False,separators=(',',':'))+'\n')
 (OUT/'coverage.json').write_text(json.dumps({'teams':len(result),'players':sum(len(v['players']) for v in result.values()),'missing':missing,'coverage':coverage},ensure_ascii=False,indent=2)+'\n')

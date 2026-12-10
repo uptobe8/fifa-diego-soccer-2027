@@ -1,0 +1,216 @@
+{
+  "CZAR": {
+    "name": "Real Zaragoza",
+    "season": "2026/27 · 10/12/2026",
+    "source": "https://www.realzaragoza.com/plantilla",
+    "players": [
+      {
+        "id": "zar-26-1",
+        "name": "Westerveld",
+        "role": "GK",
+        "number": 1,
+        "rating": null,
+        "apps": null,
+        "caps": null
+      },
+      {
+        "id": "zar-26-13",
+        "name": "Anartz",
+        "role": "GK",
+        "number": 13,
+        "rating": null,
+        "apps": null,
+        "caps": null
+      },
+      {
+        "id": "zar-26-2",
+        "name": "Gabilondo",
+        "role": "DEF",
+        "number": 2,
+        "rating": null,
+        "apps": null,
+        "caps": null
+      },
+      {
+        "id": "zar-26-3",
+        "name": "R. Pereira",
+        "role": "DEF",
+        "number": 3,
+        "rating": null,
+        "apps": null,
+        "caps": null
+      },
+      {
+        "id": "zar-26-4",
+        "name": "Barrachina",
+        "role": "DEF",
+        "number": 4,
+        "rating": null,
+        "apps": null,
+        "caps": null
+      },
+      {
+        "id": "zar-26-5",
+        "name": "Tachi",
+        "role": "DEF",
+        "number": 5,
+        "rating": null,
+        "apps": null,
+        "caps": null
+      },
+      {
+        "id": "zar-26-14",
+        "name": "Rubo",
+        "role": "DEF",
+        "number": 14,
+        "rating": null,
+        "apps": null,
+        "caps": null
+      },
+      {
+        "id": "zar-26-18",
+        "name": "Escudero",
+        "role": "DEF",
+        "number": 18,
+        "rating": null,
+        "apps": null,
+        "caps": null
+      },
+      {
+        "id": "zar-26-21",
+        "name": "Diego Glez.",
+        "role": "DEF",
+        "number": 21,
+        "rating": null,
+        "apps": null,
+        "caps": null
+      },
+      {
+        "id": "zar-26-25",
+        "name": "Sangalli",
+        "role": "DEF",
+        "number": 25,
+        "rating": null,
+        "apps": null,
+        "caps": null
+      },
+      {
+        "id": "zar-26-6",
+        "name": "A. Peter",
+        "role": "MID",
+        "number": 6,
+        "rating": null,
+        "apps": null,
+        "caps": null
+      },
+      {
+        "id": "zar-26-8",
+        "name": "Ander",
+        "role": "MID",
+        "number": 8,
+        "rating": null,
+        "apps": null,
+        "caps": null
+      },
+      {
+        "id": "zar-26-15",
+        "name": "Saidu",
+        "role": "MID",
+        "number": 15,
+        "rating": null,
+        "apps": null,
+        "caps": null
+      },
+      {
+        "id": "zar-26-16",
+        "name": "Terrer",
+        "role": "MID",
+        "number": 16,
+        "rating": null,
+        "apps": null,
+        "caps": null
+      },
+      {
+        "id": "zar-26-19",
+        "name": "Rubén Díez",
+        "role": "MID",
+        "number": 19,
+        "rating": null,
+        "apps": null,
+        "caps": null
+      },
+      {
+        "id": "zar-26-7",
+        "name": "Cuenca",
+        "role": "FWD",
+        "number": 7,
+        "rating": null,
+        "apps": null,
+        "caps": null
+      },
+      {
+        "id": "zar-26-9",
+        "name": "Pau Sans",
+        "role": "FWD",
+        "number": 9,
+        "rating": null,
+        "apps": null,
+        "caps": null
+      },
+      {
+        "id": "zar-26-10",
+        "name": "Pinilla",
+        "role": "FWD",
+        "number": 10,
+        "rating": null,
+        "apps": null,
+        "caps": null
+      },
+      {
+        "id": "zar-26-11",
+        "name": "J. Jardí",
+        "role": "FWD",
+        "number": 11,
+        "rating": null,
+        "apps": null,
+        "caps": null
+      },
+      {
+        "id": "zar-26-17",
+        "name": "Vadillo",
+        "role": "FWD",
+        "number": 17,
+        "rating": null,
+        "apps": null,
+        "caps": null
+      },
+      {
+        "id": "zar-26-20",
+        "name": "J. Delgado",
+        "role": "FWD",
+        "number": 20,
+        "rating": null,
+        "apps": null,
+        "caps": null
+      },
+      {
+        "id": "zar-26-22",
+        "name": "E. Espiau",
+        "role": "FWD",
+        "number": 22,
+        "rating": null,
+        "apps": null,
+        "caps": null
+      },
+      {
+        "id": "zar-26-23",
+        "name": "Ureña",
+        "role": "FWD",
+        "number": 23,
+        "rating": null,
+        "apps": null,
+        "caps": null
+      }
+    ]
+  }
+}

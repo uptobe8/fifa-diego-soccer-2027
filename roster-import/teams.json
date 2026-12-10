@@ -115,7 +115,6 @@
     "CSVW": "SV Werder Bremen",
     "CPSG": "Paris Saint-Germain FC",
     "COM": "Olympique de Marseille",
-    "COL": "Olympique Lyonnais",
     "CMON": "AS Monaco FC",
     "CLOS": "Lille OSC",
     "COGC": "OGC Nice",
@@ -133,6 +132,7 @@
     "CSAN": "Santos FC",
     "CCOR": "Sport Club Corinthians Paulista",
     "CMIA": "Inter Miami CF",
-    "CAME": "Club América"
+    "CAME": "Club América",
+    "COLY": "Olympique Lyonnais"
   }
 }
