@@ -233,3 +233,7 @@ These works are dedicated to the public domain under Creative Commons CC0 1.0 Un
 ```
 
 <!-- third-party-licence-texts:end -->
+
+## Voice chat dependency
+
+WebRTC Adapter 9.0.5 — BSD-3-Clause. https://github.com/webrtchacks/adapter . Voice is opt-in, transmitted with WebRTC; no recording is implemented.
