@@ -35,6 +35,8 @@ export const STORAGE_KEYS = {
   progress: 'player-progress-v1',
   /** The XI Nations Cup in progress and past cups (src/game/tournament/record.ts). Brand-neutral by design. */
   tournament: 'tournament-v1',
+  /** Career, leagues and virtual squad competitions. */
+  management: 'diego-management-v1',
   /** Movement-lab tuning (developer tool, `?lab`). */
   devTuning: 'floodlight-fc-tuning-v1',
 } as const;
