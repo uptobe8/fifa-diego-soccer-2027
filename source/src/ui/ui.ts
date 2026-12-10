@@ -302,7 +302,7 @@ export class UI {
           <button class="btn" data-action="about">About</button>
         </div>
       </nav>
-      <div class="footer"><span class="pill">${pad ? 'Controller: ' + escapeHtml(pad.slice(0, 40)) : 'Keyboard · controller · touch'}</span><span class="spacer"></span>
+      <div class="footer"><button type="button" class="btn small app-display" data-app-display>Instalar / pantalla completa</button><span class="pill">${pad ? 'Controller: ' + escapeHtml(pad.slice(0, 40)) : 'Keyboard · controller · touch'}</span><span class="spacer"></span>
         <span class="byline">${escapeHtml(BRAND.name)} — by <a href="${BRAND.maintainerUrl}" target="_blank" rel="noopener noreferrer">${escapeHtml(BRAND.maintainer)}</a>${sourceLink(' · ')}</span></div>
     </div>`),
     );

@@ -2137,6 +2137,7 @@ const entries: [string,string][] = [
     "gana"
   ]
 ];
+entries.push(['DEFENDER','DEFENSA'],['MIDFIELDER','CENTROCAMPISTA'],['FORWARD','DELANTERO'],['GOALKEEPER','PORTERO'],['Defender','Defensa'],['Midfielder','Centrocampista'],['Forward','Delantero']);
 const exact = new Map(entries);
 const phrases = entries.filter(([a,b])=>a!==b && a.includes(' ')).sort((a,b)=>b[0].length-a[0].length);
 const words = entries.filter(([a,b])=>a!==b && !a.includes(' ')).sort((a,b)=>b[0].length-a[0].length);

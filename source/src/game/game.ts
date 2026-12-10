@@ -231,6 +231,9 @@ export class Game implements UIHost {
       return;
     }
     window.addEventListener('resize', () => this.onResize());
+    const viewportResize = () => this.onResize();
+    window.visualViewport?.addEventListener('resize', viewportResize);
+    if (typeof ResizeObserver !== 'undefined') new ResizeObserver(viewportResize).observe(this.container);
     document.addEventListener('visibilitychange', () => {
       this.adaptive?.interrupt();
       if (document.hidden) {

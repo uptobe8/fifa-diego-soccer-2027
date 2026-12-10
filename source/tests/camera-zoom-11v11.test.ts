@@ -19,6 +19,19 @@ describe('11v11 broadcast zoom regression',()=>{
   expect(eleven.height/five.height,'full-size players should remain readable').toBeGreaterThanOrEqual(0.82);
   expect(eleven.height/five.height).toBeLessThan(1.25);
  });
+ it('11v11 uses an elevated sideline broadcast rather than a low end-on view',()=>{
+  const rig=new CameraRig(PITCHES['11v11'],844/280);rig.mode='broadcast';rig.cut();
+  const ball=v(0,0.11,0);
+  for(let i=0;i<240;i++)rig.update(1/60,{ball,ballVel:v(0,0,0),focus:ball,attackDir:1});
+  rig.camera.updateMatrixWorld();
+  const dir=rig.camera.getWorldDirection(v(0,0,0));
+  const l=v(-20,0,0).project(rig.camera),r=v(20,0,0).project(rig.camera);
+  expect(rig.camera.position.y).toBeGreaterThanOrEqual(21);
+  expect(Math.abs(dir.x)).toBeLessThan(0.01);
+  expect(dir.y).toBeLessThan(-0.4);
+  expect(Math.abs(l.y-r.y)).toBeLessThan(0.001);
+  expect(Math.abs(r.x-l.x)).toBeGreaterThan(0.65);
+ });
  it('keeps 3v3 and 5v5 camera geometry unchanged',()=>{
   const three=frame('3v3'),five=frame('5v5');
   expect(three.pos.z).toBeCloseTo((16+17)*(50/66)*0.95,6);

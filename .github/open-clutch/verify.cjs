@@ -4,7 +4,7 @@ const fs=require('node:fs');
 (async()=>{
  const url=process.argv[2],label=process.argv[3]||'test';fs.mkdirSync('evidence',{recursive:true});
  const b=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist','--disable-dev-shm-usage']});
- const p=await b.newPage({viewport:{width:844,height:390},screen:{width:844,height:390},hasTouch:true,isMobile:true});
+ const p=await b.newPage({viewport:{width:844,height:280},screen:{width:844,height:390},hasTouch:true,isMobile:true});
  const problems=[];
  p.on('pageerror',e=>problems.push(e.message));p.on('response',r=>{if(r.status()>=400)problems.push(r.status()+' '+r.url());});
  try{
@@ -21,6 +21,20 @@ const fs=require('node:fs');
   // separately from the visible button, and verify the actual 22-player match below.
   assert.match(await play.innerText(),/jugar partido/i);
   assert.match(await play.locator('small').textContent(),/11 contra 11 · 22 jugadores/);
+  const manifestUrl=await p.locator('link[rel=manifest]').getAttribute('href');
+  assert.ok(manifestUrl);
+  const manifest=await (await p.request.get(new URL(manifestUrl,p.url()).href)).json();
+  assert.equal(manifest.display,'standalone');assert.equal(manifest.orientation,'landscape');
+  for(const icon of manifest.icons){assert.equal((await p.request.get(new URL(icon.src,p.url()).href)).status(),200);}
+  const layout=await p.evaluate(()=>{
+   const menu=document.querySelector('.menu'),nav=menu.querySelector('nav'),app=document.querySelector('#app');
+   const a=app.getBoundingClientRect(),n=nav.getBoundingClientRect();
+   const btns=[...nav.querySelectorAll('button')].map(e=>{const r=e.getBoundingClientRect();return {text:e.innerText,top:r.top,bottom:r.bottom,left:r.left,right:r.right};});
+   return {height:a.height,width:a.width,scrollWidth:menu.scrollWidth,clientWidth:menu.clientWidth,scrollHeight:menu.scrollHeight,clientHeight:menu.clientHeight,navTop:n.top,navBottom:n.bottom,buttons:btns};
+  });
+  assert.equal(layout.height,280);assert.ok(layout.scrollWidth<=layout.clientWidth+1);
+  assert.ok(layout.buttons.every(r=>r.top>=0&&r.bottom<=280&&r.left>=0&&r.right<=844),JSON.stringify(layout));
+  console.log('COMPACT_MENU_VERIFIED',JSON.stringify(layout),'PWA',JSON.stringify(manifest));
   await p.screenshot({path:'evidence/'+label+'-01-menu.png',timeout:90000});
   await p.locator('.menu [data-action=settings]').filter({visible:true}).click();
   await p.locator('[data-action=tab][data-v=audio]').filter({visible:true}).click();
@@ -49,8 +63,16 @@ const fs=require('node:fs');
   assert.equal(result.format,'11v11');assert.equal(result.players,22);assert.equal(result.homePlayers,11);assert.equal(result.awayPlayers,11);assert.deepEqual(result.teams,['CATM','CRMA']);
   await p.waitForFunction(()=>window.__game?.cam?.mode==='broadcast'&&!window.__game.cam.cinematic,{},{timeout:120000});
   await p.waitForTimeout(1800);
-  const zoom=await p.evaluate(()=>{const c=window.__game.cam;return {mode:c.mode,distance:c.camera.position.distanceTo(c.aim),fov:c.camera.fov};});
+  const zoom=await p.evaluate(()=>{const c=window.__game.cam;return {mode:c.mode,distance:c.camera.position.distanceTo(c.aim),fov:c.camera.fov,height:c.camera.position.y,axis:c.camera.position.x-c.aim.x};});
   assert.ok(zoom.distance<54,'11v11 broadcast must be closer than the original gantry: '+JSON.stringify(zoom));
+  assert.ok(zoom.height>=17,'Elevated camera '+JSON.stringify(zoom)); 
+  const hud=await p.evaluate(()=>{
+    const box=s=>{const el=document.querySelector(s),r=el.getBoundingClientRect();return {x:r.x,y:r.y,right:r.right,bottom:r.bottom};};
+    return {radar:box('.minimap'),buttons:[...document.querySelectorAll('.touch .tb')].map(el=>{const r=el.getBoundingClientRect();return {x:r.x,y:r.y,right:r.right,bottom:r.bottom};}),pause:box('.touch-pause')};
+  });
+  const overlap=(a,b)=>a.x<b.right&&a.right>b.x&&a.y<b.bottom&&a.bottom>b.y;
+  assert.ok(hud.buttons.every(r=>!overlap(r,hud.radar)&&!overlap(r,hud.pause)&&r.bottom<=280),JSON.stringify(hud));
+  console.log('COMPACT_HUD_VERIFIED',JSON.stringify(hud));
   console.log('BROADCAST_ZOOM_VERIFIED',JSON.stringify(zoom));
   await p.screenshot({path:'evidence/'+label+'-03-match.png',timeout:90000});
   assert.deepEqual(problems.filter(x=>!/GPU stall|swiftshader|WebGL.*performance/i.test(x)),[]);

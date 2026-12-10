@@ -6,6 +6,8 @@ on:
       - '.github/workflows/open-clutch-pages.yml'
       - '.github/open-clutch/**'
       - 'source/src/**'
+      - 'source/index.html'
+      - 'source/tests/**'
       - 'source/public/**'
   workflow_dispatch:
 permissions:
@@ -43,7 +45,11 @@ jobs:
         working-directory: source
         run: |
           npm ci
+          node --input-type=module -e "import sharp from 'sharp'; for (const n of [192,512]) await sharp('public/favicon.svg').resize(n,n).png().toFile('public/pwa-'+n+'.png');"
           npm run build
+          test -s dist/manifest.webmanifest
+          test -s dist/pwa-192.png
+          test -s dist/pwa-512.png
           test -s dist/index.html
           grep -q 'lang="es"' dist/index.html
           test "$(find dist/assets/club-badges -name '*.svg' | wc -l)" -eq 78
