@@ -1,5 +1,6 @@
 import { ALL_TEAMS } from '../sim/nations';
 import { MatchVoice } from './voice';
+import type { CelebrationStyle } from '../sim/celebration';
 import { emptyInput, consumeEdges, type InputFrame } from '../sim/human';
 import { safeInput, mergeInput, type OnlineConfig, type Snapshot } from './protocol';
 const endpoint='wss://diego-fifa-cup-online.uptobe-media-tools.workers.dev';
@@ -13,7 +14,7 @@ export class OnlineSession {
  private voice:MatchVoice|null=null;
  private retry=0;private retries=0;private dialog:HTMLDialogElement|null=null;private lobby:Lobby|null=null;private timer=0;
  private team:string;private status:HTMLParagraphElement|null=null;private sentAt=0;private startedCallback=false;
- constructor(team:string,private onStart:(c:OnlineConfig)=>void,private onEnd:(message:string)=>void){this.team=team;}
+ constructor(team:string,private onStart:(c:OnlineConfig)=>void,private onEnd:(message:string)=>void,private onCelebration?:(style:CelebrationStyle)=>void){this.team=team;}
  open(invite=''):void{
   const d=document.createElement('dialog');this.dialog=d;d.className='online-room';d.innerHTML='<div class="online-inner"><h2>Multijugador online</h2><p class="online-status" role="status">Crea una sala o introduce el código de tu amigo.</p><div class="online-entry"><button type="button" class="btn primary" data-online="create">Crear partido</button><label>Código de sala<input data-online-code maxlength="8" autocomplete="off" autocapitalize="characters" placeholder="XXXXXXXX"></label><button type="button" class="btn" data-online="join">Unirse al partido</button></div><div class="online-lobby" hidden><div class="online-code"></div><button class="btn" data-online="copy">Copiar enlace de invitación</button><label>Tu equipo<select data-online-team></select></label><p class="online-teams"></p><label>Formato<select data-online-format><option value="11v11">11 contra 11</option><option value="5v5">5 contra 5</option><option value="3v3">3 contra 3</option></select></label><label>Duración<select data-online-minutes><option value="180">3 min</option><option value="300" selected>5 min</option><option value="480">8 min</option><option value="600">10 min</option><option value="900">15 min</option></select></label><button class="btn" data-online="ready">Estoy listo</button><button class="btn primary" data-online="start" disabled>Iniciar partido</button></div><button class="btn" data-online="cancel">Volver</button></div>';
   this.status=d.querySelector('.online-status');const select=d.querySelector<HTMLSelectElement>('[data-online-team]')!;
@@ -40,7 +41,7 @@ export class OnlineSession {
    if(p.type==='welcome'){this.connected=true;if(!this.started)this.send({type:'select',team:this.team});}
    if(p.type==='lobby'){this.lobby=p;this.peer=!!p.connected[1-this.seat];if(!this.peer)this.voice?.disconnected();if(p.started&&p.config&&!this.startedCallback)this.begin(p.config);this.renderLobby();}
    if(p.type==='start')this.begin(p.config);
-   if(p.type==='input'&&this.seat===0){this.remoteInput=mergeInput(this.remoteInput,safeInput(p.input));this.lastInput=performance.now();}
+   if(p.type==='input'&&this.seat===0){if(typeof p.celebration==='string')this.onCelebration?.(p.celebration);else{this.remoteInput=mergeInput(this.remoteInput,safeInput(p.input));this.lastInput=performance.now();}}
    if(p.type==='snapshot'&&this.seat===1){if(!this.latest||p.time>=this.latest.time){this.events.push(...(Array.isArray(p.events)?p.events:[]));this.latest=p;}}
    if(p.type==='voice')this.voice?.receive(p);
    if(p.type==='pause')this.remotePaused=p.paused===true;

@@ -513,7 +513,7 @@ export class UI {
           ],
           'Replays can always be skipped with any button.',
         ) +
-        seg('goalCelebration','Celebración de gol',[['auto','Automática'],['armsUp','Brazos arriba'],['fistPump','Puño'],['cornerRun','Córner'],['huddle','En equipo'],['yes','¡Sí!'],['pointSky','Al cielo'],['applaudFans','Aplausos']],'En partidos individuales también puedes cambiarla al marcar.') +
+        seg('goalCelebration','Celebración de gol',[['auto','Automática'],['armsUp','Brazos arriba'],['fistPump','Puño'],['cornerRun','Córner'],['huddle','En equipo'],['yes','¡Sí!'],['pointSky','Al cielo'],['applaudFans','Aplausos']],'También puedes cambiarla al marcar, incluso en partidas online.') +
         toggle('minimap', 'Show minimap') +
         toggle('vibration', 'Controller vibration') +
         toggle('reduceMotion', 'Reduce motion', 'Disables camera shake and FOV kicks.') +

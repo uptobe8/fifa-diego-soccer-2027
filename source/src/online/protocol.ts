@@ -9,7 +9,7 @@ export type OnlineEventName=typeof eventNames[number];
 export type OnlineEvent={name:OnlineEventName;payload:unknown};
 export interface Snapshot {
  type:'snapshot';time:number;ball:number[];players:number[];humanIds:[number|null,number|null];controller:number|null;heldBy:number|null;
- phase:Match['phase'];phaseTime:number;clock:number;score:[number,number];restart:Match['restart'];lastScorer:number|null;
+ phase:Match['phase'];phaseTime:number;clock:number;score:[number,number];restart:Match['restart'];lastScorer:number|null;lastGoalTeam?:0|1|null;
  stamina:number[];stats:Match['stats'];goals:Match['goalLog'];officials:[Match['officials']['referee'],...Match['officials']['assistants']];
  events:OnlineEvent[];
 }
@@ -36,7 +36,7 @@ export function markLocal(frame:Frame,id:number|null):void {
 export function captureSnapshot(m:Match,frame:Frame,events:OnlineEvent[]):Snapshot{
  return {type:'snapshot',time:frame.time,ball:Array.from(frame.ball),players:Array.from(frame.players),humanIds:[m.humanId,m.awayHumanId],
  controller:m.world.controllerId,heldBy:m.world.ball.heldBy,phase:m.phase,phaseTime:m.phaseTime,clock:m.clock,
- score:[...m.score],restart:m.restart,lastScorer:m.lastScorer,stamina:m.world.players.map(p=>p.stamina),
+ score:[...m.score],restart:m.restart,lastScorer:m.lastScorer,lastGoalTeam:m.lastGoalTeam,stamina:m.world.players.map(p=>p.stamina),
  stats:m.stats,goals:m.goalLog,officials:[m.officials.referee,...m.officials.assistants],events};
 }
 export function validSnapshot(s:Snapshot,n:number):boolean{
@@ -47,7 +47,7 @@ export function validSnapshot(s:Snapshot,n:number):boolean{
 }
 export function applySnapshot(m:Match,frame:Frame,s:Snapshot,seat:0|1):void{
  frame.time=s.time;frame.ball.set(s.ball);frame.players.set(s.players);markLocal(frame,s.humanIds[seat]);
- m.humanId=s.humanIds[seat];m.phase=s.phase;m.phaseTime=s.phaseTime;m.clock=s.clock;m.score[0]=s.score[0];m.score[1]=s.score[1];m.restart=s.restart;m.lastScorer=s.lastScorer;
+ m.humanId=s.humanIds[seat];m.phase=s.phase;m.phaseTime=s.phaseTime;m.clock=s.clock;m.score[0]=s.score[0];m.score[1]=s.score[1];m.restart=s.restart;m.lastScorer=s.lastScorer;m.lastGoalTeam=s.lastGoalTeam===0||s.lastGoalTeam===1?s.lastGoalTeam:null;
  m.world.time=s.time;m.world.controllerId=s.controller;m.world.ball.heldBy=s.heldBy;
  m.world.ball.pos.set(s.ball[0],s.ball[1],s.ball[2]);m.world.ball.vel.set(s.ball[8],s.ball[9],s.ball[10]);
  for(let i=0;i<m.world.players.length;i++){const p=m.world.players[i],o=i*P_STRIDE;p.pos.set(s.players[o+PF.X],s.players[o+PF.Z]);p.vel.set(s.players[o+PF.VelX],s.players[o+PF.VelZ]);p.facing=s.players[o+PF.Facing];p.humanControlled=i===m.humanId;p.stamina=bound(s.stamina[i],0,1);}

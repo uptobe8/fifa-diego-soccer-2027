@@ -94,7 +94,7 @@ export class Game implements UIHost {
     this.online?.close();
     this.online = new OnlineSession(this.settings.homeTeam, c => this.launchOnline(c), message => {
       this.quitToMenu();this.ui.toast(message,4);
-    });
+    },style=>{this.match?.selectCelebration(1,style);});
     this.online.open(invite);
   }
   private launchOnline(c: OnlineConfig): void {
@@ -129,7 +129,7 @@ export class Game implements UIHost {
   private replaySpeedIndex=1;
   private ensureExtras():MatchExtras{
     if(this.extras)return this.extras;
-    this.extras=new MatchExtras(document.getElementById('app')??this.container,this.container,style=>{this.match?.selectCelebration(0,style);},()=>{const c=this.cam.cinematic;if(c?.kind==='replay'){this.replayView=((this.replayView+1)%3) as 0|1|2;c.manualView=this.replayView;this.cam.cut();}},()=>{this.replaySpeedIndex=(this.replaySpeedIndex+1)%3;const v=[.5,1,1.5][this.replaySpeedIndex];if(this.replay)this.replay.playbackRate=v;return v+'×';},()=>this.endReplay());
+    this.extras=new MatchExtras(document.getElementById('app')??this.container,this.container,style=>{const seat=this.onlineMatch?this.online?.seat??0:0;if(seat===1)this.online?.send({type:'input',celebration:style});else this.match?.selectCelebration(0,style);},()=>{const c=this.cam.cinematic;if(c?.kind==='replay'){this.replayView=((this.replayView+1)%3) as 0|1|2;c.manualView=this.replayView;this.cam.cut();}},()=>{this.replaySpeedIndex=(this.replaySpeedIndex+1)%3;const v=[.5,1,1.5][this.replaySpeedIndex];if(this.replay)this.replay.playbackRate=v;return v+'×';},()=>this.endReplay());
     return this.extras;
   }
   private pendingReplay: { at: number } | null = null;
@@ -934,6 +934,7 @@ export class Game implements UIHost {
     ev.on('post', (e) => {
       if (quiet()) return;
       this.audio.post(e.strength);
+      this.narrator.speak('¡Al palo!',this.settings);
       this.audio.ooh();
       this.cam.kick(0.5);
       this.input.vibrate(0.6, 0.6, 150);
@@ -945,6 +946,7 @@ export class Game implements UIHost {
     ev.on('save', (e) => {
       if (quiet()) return;
       this.audio.save(e.caught);
+      this.narrator.speak(e.caught?'¡El portero atrapa el balón!':'¡Gran parada del portero!',this.settings);
       if (e.speed > 14) {
         this.audio.applause();
         this.crowdLevel = Math.max(this.crowdLevel, 0.8);
@@ -954,6 +956,7 @@ export class Game implements UIHost {
       if (quiet()) return;
       if (e.won || e.slide) this.audio.tackle();
       const t = m.world.players[e.tacklerId];
+      if(e.won)this.narrator.speak('Recupera el balón '+t.name+'.',this.settings);
       if (e.slide) this.view?.turf.emit(t.pos.x, t.pos.z, 18, 1.4);
       if (e.victimId !== null && m.world.players[e.victimId].humanControlled) this.input.vibrate(0.7, 0.3, 160);
     });
@@ -978,7 +981,7 @@ export class Game implements UIHost {
       // The stadium is mostly home fans: a roar for a home goal, a groan (and a small away-end cheer) otherwise.
       const scorerName=e.scorerId===null?'':m.world.players[e.scorerId]?.name??'';
       this.narrator.speak(e.ownGoal?'¡Gol en propia puerta!':'¡Gooool! '+scorerName+' marca para '+this.clubs[e.team].name+'. '+e.score[0]+' a '+e.score[1]+'.',this.settings,true);
-      if(!this.onlineMatch&&e.team===0&&this.settings.goalCelebration!=='auto')m.selectCelebration(0,this.settings.goalCelebration);
+      if(e.team===(this.onlineMatch?this.online?.seat??0:0)&&this.settings.goalCelebration!=='auto'){if(this.onlineMatch&&this.online?.seat===1)this.online.send({type:'input',celebration:this.settings.goalCelebration});else m.selectCelebration(0,this.settings.goalCelebration);}
       const homeGoal = e.team === (this.onlineMatch ? this.online?.seat ?? 0 : 0);
       if (homeGoal) this.audio.roar(1);
       else {
@@ -1659,7 +1662,7 @@ export class Game implements UIHost {
       this.wave,
     );
     this.extras?.setWeather(this.settings.weather,this.state==='playing'&&!this.attract,this.settings.reduceMotion);
-    this.extras?.update(this.state==='playing'&&!this.attract&&!!this.replay,this.state==='playing'&&!this.attract&&!this.onlineMatch&&m.phase==='goal'&&m.lastGoalTeam===0&&this.mode==='match');
+    this.extras?.update(this.state==='playing'&&!this.attract&&!!this.replay,this.state==='playing'&&!this.attract&&m.phase==='goal'&&m.lastGoalTeam===(online?.seat??0)&&this.mode==='match');
     const tRender = performance.now();
     this.diag.add('anim', view.animMs);
     this.diag.add('scene', tRender - tView - view.animMs);

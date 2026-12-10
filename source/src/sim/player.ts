@@ -141,7 +141,10 @@ export class Player {
 
   rosterId: string | null = null;
   rating: number | null = null;
-  get attributes(){return attributesFor(this.rosterId,this.rating,this.role);}
+  private attrId:string|null|undefined=undefined;
+  private attrRating:number|null|undefined=undefined;
+  private attrCache=attributesFor(null,null,'MID');
+  get attributes(){if(this.attrId!==this.rosterId||this.attrRating!==this.rating){this.attrId=this.rosterId;this.attrRating=this.rating;this.attrCache=attributesFor(this.rosterId,this.rating,this.role);}return this.attrCache;}
   humanControlled = false;
   /** Sent off (Law 12): off the pitch for the rest of the match, can't touch the ball or be selected. */
   sentOff = false;

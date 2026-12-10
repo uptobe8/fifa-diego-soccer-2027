@@ -15,6 +15,12 @@ describe('Diego Cup additions',()=>{
   expect(a.every(x=>x&&['pace','dribbling','shooting','defending','stamina'].every(k=>x[k]>=0&&x[k]<=99))).toBe(true);
   expect(new Set(a.map(x=>JSON.stringify(x))).size).toBeGreaterThan(1);
  });
+ it('applies different sprint pace and preserves neutral fictional physics',()=>{
+  const a=new Player(0,0,'FWD',9,'Fast',0),b=new Player(1,0,'GK',1,'Keeper',1);a.rosterId='fast';b.rosterId='keeper';a.rating=90;b.rating=60;
+  const cmd=emptyCommand();cmd.move.set(1,0);cmd.sprint=true;
+  for(let i=0;i<240;i++){a.move(cmd,1/120,false);b.move(cmd,1/120,false);}
+  expect(a.speed).toBeGreaterThan(b.speed);
+ });
  it('keeps fictional players neutral',()=>{
   const p=new Player(0,0,'FWD',9,'Test',0);
   expect((p as any).attributes.pace).toBe(75);

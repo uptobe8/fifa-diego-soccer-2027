@@ -154,7 +154,7 @@ export function summariseMatch(m: Match, info: { id: string; team: string; oppon
     opponent: info.opponent,
     goalsFor: m.score[seat],
     goalsAgainst: m.score[other],
-    online:info.online===true,
+    ...(info.online?{online:true}:{}),
     goals: m.goalLog.map((g) => ({ team: g.team===seat?0:1, scorerId: g.scorerId, ownGoal: g.ownGoal })),
     kicks: m.penKicks.map((k) => ({ ...k,team:k.team===seat?0:1 })),
     winner,
@@ -208,7 +208,7 @@ export function recordMatch(progress: PlayerProgress, s: MatchSummary): { progre
       result,
       difficulty: s.difficulty,
       format: s.format,
-      online:s.online===true,
+      ...(s.online?{online:true}:{}),
     },
     ...p.history,
   ].slice(0, HISTORY_LIMIT);
@@ -326,7 +326,7 @@ export function parseProgress(raw: unknown): PlayerProgress | null {
       result: h.result,
       difficulty: h.difficulty,
       format: h.format,
-      online:h.online===true,
+      ...(h.online===true?{online:true}:{}),
     });
   }
   for (const [id, v] of Object.entries(raw.achievements)) {
