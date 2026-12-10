@@ -1,4 +1,4 @@
-# FIFA Diego Soccer 2027 — Open Clutch XI
+# Diego FIFA Cup — edición personalizada de Open Clutch XI
 https://uptobe8.github.io/fifa-diego-soccer-2027/
 
 Adaptación española de Open Clutch XI v0.1.1 de Christopher Guindon.

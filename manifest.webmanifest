@@ -1,8 +1,8 @@
 {
   "id": "./",
-  "name": "FIFA Diego Soccer 2027",
-  "short_name": "FIFA Diego 2027",
-  "description": "Fútbol 3D en español",
+  "name": "Diego FIFA Cup",
+  "short_name": "Diego FIFA Cup",
+  "description": "El fútbol de Diego: clubes, selecciones y competiciones en 3D",
   "lang": "es",
   "start_url": "./",
   "scope": "./",
