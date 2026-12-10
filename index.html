@@ -13,6 +13,12 @@
     <!-- The BRAND_* placeholders are filled from src/brand.ts at build time (vite.config.ts). -->
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+    <script>
+      if (navigator.standalone === true) {
+        document.querySelector('meta[name="viewport"]').setAttribute('content',
+          'width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=contain');
+      }
+    </script>
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="author" content="Christopher Guindon" />
@@ -36,9 +42,9 @@
     <meta name="twitter:title" content="Diego FIFA Cup" />
     <meta name="twitter:description" content="Fútbol 3D de código abierto. Selecciones y clubes, competiciones y entrenamiento. Sin descargas ni registro." />
     <!-- /site-meta -->
-    <script type="module" crossorigin src="./static/index-DzH7A1D8.js"></script>
+    <script type="module" crossorigin src="./static/index-BgnAov_Y.js"></script>
     <link rel="modulepreload" crossorigin href="./static/three-CKXcoEkC.js">
-    <link rel="stylesheet" crossorigin href="./static/index-KfLWOZQu.css">
+    <link rel="stylesheet" crossorigin href="./static/index-a4XJLiRQ.css">
   </head>
   <body>
     <div id="app">
