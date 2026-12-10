@@ -16,6 +16,7 @@ import { Situation } from './ai/situation';
 import { RestartInfo, RestartType, TacticalContext } from './ai/tactics';
 import { InputFrame, chargeToPower, humanCommand, humanSwitchPressed } from './human';
 import { playerName } from './teams';
+import { chooseLineup, compatible, jerseyNumber, type RosterMember } from './rosters';
 import { Emitter } from '../core/events';
 import { Rng } from '../core/rng';
 import { clamp, hyp } from '../core/math';
@@ -76,6 +77,8 @@ export interface MatchOptions {
   /** Private online match: one human controller on each team. */
   twoHumans?: boolean;
   teamNames?: [string, string];
+  rosters?: [RosterMember[], RosterMember[]];
+  lineupIds?: [string[], string[]];
   /** Rules profile; defaults to Standard for 11v11 and Arcade for 3v3 / 5v5 (see src/sim/rules.ts). */
   rules?: RulesProfileName;
 }
@@ -198,7 +201,11 @@ export class Match {
    * Every goal of the match in order, for the full-time summary. `team` is the team credited with the goal;
    * `scorerId` is the player who put the ball in (for an own goal, a player of the other team).
    */
-  readonly goalLog: Array<{ team: TeamId; scorerId: number | null; minute: number; ownGoal: boolean }> = [];
+  readonly goalLog: Array<{ team: TeamId; scorerId: number | null; scorerName?: string; minute: number; ownGoal: boolean }> = [];
+  readonly substitutions: [number, number] = [0,0];
+  readonly usedRosterIds: [Set<string>, Set<string>] = [new Set(),new Set()];
+  readonly pendingSubstitutions: Array<{team:TeamId;slot:number;incoming:string}> = [];
+  rosterVersion=0;
   lastGoalTeam: TeamId | null = null;
   /** Whether the last goal deserves an automatic replay under the current replay mode. */
   replayWorthy = false;
@@ -254,6 +261,8 @@ export class Match {
       aiOnly: false,
       twoHumans: false,
       teamNames: ['Home', 'Away'],
+      rosters: [[], []],
+      lineupIds: [[], []],
       rules: rulesForFormat(opts.format),
       ...opts,
     };
@@ -331,9 +340,14 @@ export class Match {
     }
     let id = 0;
     for (const t of [0, 1] as TeamId[]) {
+      const lineup=chooseLineup(o.rosters[t],roles[t],o.lineupIds[t]);
+      const occupied=new Set<number>();
       roles[t].forEach((role, i) => {
-        const num = role === 'GK' ? 1 : i + (role === 'FWD' ? 8 : 2);
-        const p = new Player(id++, t, role, num, playerName(t, i), i);
+        const member=lineup[i];
+        const num = member ? jerseyNumber(member,occupied) : role === 'GK' ? 1 : i + (role === 'FWD' ? 8 : 2);
+        occupied.add(num);
+        const p = new Player(id++, t, role, num, member?.name ?? playerName(t, i), i);
+        if(member){p.rosterId=member.id;p.rating=member.rating;this.usedRosterIds[t].add(member.id);}
         this.world.players.push(p);
         this.commands.push(emptyCommand());
       });
@@ -360,6 +374,35 @@ export class Match {
       };
       this.brains[0].formation = f;
       this.brains[1].formation = f;
+    }
+  }
+
+  bench(team:TeamId):RosterMember[]{
+    const pending=new Set(this.pendingSubstitutions.filter(x=>x.team===team).map(x=>x.incoming));
+    return this.options.rosters[team].filter(p=>!this.usedRosterIds[team].has(p.id)&&!pending.has(p.id));
+  }
+  requestSubstitution(team:TeamId,slot:number,incoming:string):boolean{
+    if(this.options.mode!=='match'||this.phase==='fullTime'||this.substitutions[team]+this.pendingSubstitutions.filter(x=>x.team===team).length>=5)return false;
+    const outgoing=this.world.players[slot],member=this.bench(team).find(p=>p.id===incoming);
+    if(!outgoing||outgoing.team!==team||outgoing.sentOff||!outgoing.rosterId||!member||!compatible(outgoing.role,member)||this.pendingSubstitutions.some(x=>x.slot===slot))return false;
+    this.pendingSubstitutions.push({team,slot,incoming});return true;
+  }
+  applyQueuedSubstitutions():void{
+    if(this.phase!=='stoppage'&&this.phase!=='kickoff')return;
+    if(!this.pendingSubstitutions.length)return;
+    for(const q of this.pendingSubstitutions.splice(0)){
+      const old=this.world.players[q.slot],member=this.options.rosters[q.team].find(p=>p.id===q.incoming);
+      if(!old||old.sentOff||!member||this.usedRosterIds[q.team].has(member.id)||this.substitutions[q.team]>=5)continue;
+      // Preserve the simulation's fixed slot and formation; give the replacement a fresh physical state.
+      const numbers=new Set(this.world.players.filter(p=>p.team===q.team&&p.id!==old.id).map(p=>p.number));
+      const next=new Player(old.id,old.team,old.role,jerseyNumber(member,numbers),member.name,old.index);
+      next.rosterId=member.id;next.rating=member.rating;
+      next.place(old.pos.x,old.pos.z,old.facing);next.humanControlled=old.humanControlled;
+      this.world.players[q.slot]=next;
+      this.commands[q.slot]=emptyCommand();
+      this.cards.delete(q.slot);this.usedRosterIds[q.team].add(member.id);
+      this.substitutions[q.team]++;this.rosterVersion++;
+      this.events.emit('banner',{text:'Sustitución',sub:old.name+' → '+next.name,kind:'info'});
     }
   }
 
@@ -710,6 +753,7 @@ export class Match {
 
   step(dt: number, input: InputFrame | null, awayInput: InputFrame | null = null): void {
     if (this.phase === 'replay') return;
+    this.applyQueuedSubstitutions();
     const w = this.world;
     this.phaseTime += dt;
     this.stepCount++;
@@ -1433,7 +1477,7 @@ export class Match {
     }
     this.lastScorer = scorer;
     this.lastGoalScorer = goalScorer;
-    this.goalLog.push({ team, scorerId: goalScorer, minute: Math.floor(this.minute), ownGoal });
+    this.goalLog.push({ team, scorerId: goalScorer, scorerName: goalScorer===null?undefined:w.players[goalScorer]?.name, minute: Math.floor(this.minute), ownGoal });
     this.lastGoalTeam = team;
     // Standout goals (long range, headers, chips, curlers) get an automatic replay in 'best' mode.
     const lk = w.lastKick;

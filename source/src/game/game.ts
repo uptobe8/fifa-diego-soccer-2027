@@ -15,6 +15,9 @@ import { BRAND } from '../brand';
 import { loadProgress, recordCupMilestone, recordMatch, recordTutorialCompleted, saveProgress, summariseMatch, type PlayerProgress } from './progress';
 import { achievementById, type AchievementId } from './achievements';
 import { TeamIdentity } from '../sim/teams';
+import { rosterFor } from '../sim/rosters';
+import { editLineup, editSubstitutions } from '../ui/rosterDialog';
+import type { MatchFormat } from '../sim/config';
 import { NATIONS, CLUBS, ALL_TEAMS, nationByCode } from '../sim/nations';
 import { chargeToPower, consumeEdges, emptyInput } from '../sim/human';
 import { OnlineSession } from '../online/session';
@@ -68,6 +71,17 @@ export class Game implements UIHost {
   private input!: InputManager;
   private ui: UI;
   private match: Match | null = null;
+  private lineupChoices: Record<string,string[]> = {};
+  private renderedRosterVersion = -1;
+  editTeamLineup(side:'home'|'away'):void {
+    const code=side==='home'?this.settings.homeTeam:this.settings.awayTeam;
+    const t=nationByCode(code);if(!t)return;
+    const format=this.settings.format,key=code+':'+format;
+    editLineup(t,format,this.lineupChoices[key]??[],ids=>{this.lineupChoices[key]=ids;});
+  }
+  get canEditSubstitutions():boolean{return this.mode==='match'&&!this.onlineMatch&&!!this.match?.options.rosters[0].length;}
+  openSubstitutions():void{const m=this.match;if(!m||!this.canEditSubstitutions)return;editSubstitutions(m,0,this.clubs[0].name,(slot,incoming)=>m.requestSubstitution(0,slot,incoming));}
+  private chosenLineup(code:string,format:MatchFormat):string[]{return this.lineupChoices[code+':'+format]??[];}
   private online: OnlineSession | null = null;
   private onlineEvents: OnlineEvent[] = [];
   private onlineSentAt = 0;
@@ -395,8 +409,11 @@ export class Game implements UIHost {
     this.attract = attract;
     this.clubs = clubs;
     this.mode = opts.mode;
-    const m = new Match({ ...opts, teamNames: [clubs[0].name, clubs[1].name] });
+    const rosters:MatchOptions['rosters']=attract ? [[],[]] : [rosterFor(clubs[0].short)?.players??[],rosterFor(clubs[1].short)?.players??[]];
+    const lineupIds:MatchOptions['lineupIds']=this.onlineMatch||attract||opts.mode!=='match'?[[],[]]:[this.chosenLineup(clubs[0].short,opts.format),this.chosenLineup(clubs[1].short,opts.format)];
+    const m = new Match({ ...opts, rosters,lineupIds,teamNames: [clubs[0].name, clubs[1].name] });
     this.match = m;
+    this.renderedRosterVersion=m.rosterVersion;
     const preset = { ...QUALITY[this.activeQuality] };
     this.view = new MatchView(
       m,
@@ -1507,6 +1524,7 @@ export class Game implements UIHost {
       consumeEdges(input);
     }
 
+    if(m.rosterVersion!==this.renderedRosterVersion){view.refreshRoster();this.renderedRosterVersion=m.rosterVersion;}
     // Interpolate positions for this frame *before* the camera follows them.
     tp = P.now();
     view.interpolate(renderA, renderB, alpha);
@@ -1655,7 +1673,7 @@ export class Game implements UIHost {
           team: g.team,
           minute: g.minute,
           ownGoal: g.ownGoal,
-          scorer: g.scorerId !== null ? m.world.players[g.scorerId].name : 'Unknown',
+          scorer: g.scorerName ?? (g.scorerId !== null ? m.world.players[g.scorerId].name : 'Unknown'),
         }));
         const unlocked = this.onlineMatch ? [] : this.recordFinishedMatch(m);
         const cup = this.finishCupMatch(m, unlocked);
@@ -1732,7 +1750,7 @@ export class Game implements UIHost {
       colors: this.view!.colors,
       score: m.score,
       clock,
-      player: h ? { name: `${h.number}  ${h.name}`, role: roleNames[h.role], stamina: h.stamina } : null,
+      player: h ? { name: `${h.number}  ${h.name}`, role: roleNames[h.role]+(h.rating===null?'':' · '+h.rating), stamina: h.stamina } : null,
       power,
       hint,
       fps: this.showFps ? this.fpsShown : null,

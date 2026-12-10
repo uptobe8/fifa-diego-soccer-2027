@@ -138,6 +138,8 @@ export class Player {
   /** Last commanded move intent magnitude. */
   intent = 0;
 
+  rosterId: string | null = null;
+  rating: number | null = null;
   humanControlled = false;
   /** Sent off (Law 12): off the pitch for the rest of the match, can't touch the ball or be selected. */
   sentOff = false;
@@ -153,8 +155,8 @@ export class Player {
     readonly id: number,
     readonly team: TeamId,
     readonly role: Role,
-    readonly number: number,
-    readonly name: string,
+    public number: number,
+    public name: string,
     /** Index within the team. */
     readonly index: number,
   ) {}

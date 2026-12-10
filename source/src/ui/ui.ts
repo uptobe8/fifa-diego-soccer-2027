@@ -51,6 +51,9 @@ export interface UIHost {
   startMatch(mode: GameMode): void;
   startOnline(invite?: string): void;
   readonly onlineMatch?: boolean;
+  readonly canEditSubstitutions?: boolean;
+  editTeamLineup(side:'home'|'away'):void;
+  openSubstitutions():void;
   startTutorial(): void;
   tutorialAction(a: 'retry' | 'skip' | 'restart' | 'exit'): void;
   resume(): void;
@@ -343,9 +346,10 @@ export class UI {
     this.mount(
       'setup',
       el(`<div class="screen dim setup"><div class="panel team-select">
-      <div class="ts-head"><h2>Elegir equipos</h2><p class="desc">54 selecciones y 78 clubes · Escudos y equipaciones genéricos · Jugadores ficticios</p><div class="ts-sides">
+      <div class="ts-head"><h2>Elegir equipos</h2><p class="desc">54 selecciones y 78 clubes · Plantillas masculinas reales · Modelos 3D genéricos</p><div class="ts-sides">
         ${sideCard(home, hk, 'home', 'You')}<div class="vs">VS</div>${sideCard(away, ak, 'away', 'Computer')}
       </div></div>
+      <div class="row roster-team-actions"><button class="btn" data-action="lineupHome">Alineación local</button><button class="btn" data-action="lineupAway">Alineación visitante</button></div>
       <div class="ts-tools">
         <span class="ts-picking">Picking: <b>${this.teamSide === 'home' ? 'your team' : 'the opponent'}</b></span>
         <input class="ts-search interactive" type="search" placeholder="Search countries…" value="${escapeHtml(this.teamQuery)}" aria-label="Search countries">
@@ -876,6 +880,7 @@ export class UI {
       <nav>
         <button class="btn primary" data-action="resume">Resume</button>
         ${this.host.onlineMatch ? '' : `<button class="btn" data-action="restart">Restart ${mode === 'penalties' ? 'shootout' : mode === 'practice' ? 'practice' : 'match'}</button>`}
+        ${this.host.canEditSubstitutions ? '<button class="btn" data-action="substitutions">Cambios</button>' : ''}
         <button class="btn" data-action="settings">Settings</button>
         <button class="btn" data-action="howto">How to play</button>
         ${mode === 'practice' && this.tutorialActive ? '<button class="btn" data-action="tutRetry">Retry tutorial step</button><button class="btn" data-action="tutSkip">Skip tutorial step</button><button class="btn" data-action="tutRestart">Restart tutorial</button><button class="btn" data-action="tutExit">Exit tutorial</button>' : ''}
@@ -1025,6 +1030,9 @@ export class UI {
   private handleAction(action: string, node: HTMLElement): void {
     const s = this.host.settings;
     switch (action) {
+      case 'lineupHome': this.host.editTeamLineup('home');break;
+      case 'lineupAway': this.host.editTeamLineup('away');break;
+      case 'substitutions': this.host.openSubstitutions();break;
       case 'online':
         this.host.startOnline(new URLSearchParams(location.search).get('sala') ?? '');
         break;
@@ -1543,7 +1551,7 @@ export class UI {
       const c = clubs[t];
       const rows = m.world.players
         .filter((p) => p.team === t)
-        .map((p, i) => `<li style="animation-delay:${0.15 + i * 0.07}s"><b>${p.number}</b><span>${escapeHtml(p.name)}</span><em>${p.role}</em></li>`)
+        .map((p, i) => `<li style="animation-delay:${0.15 + i * 0.07}s"><b>${p.number}</b><span>${escapeHtml(p.name)}</span><em>${p.role}${p.rating===null?'':' · '+p.rating}</em></li>`)
         .join('');
       return `<div class="lineup ${t ? 'away' : 'home'}" style="--club:${c.primary};--club2:${c.secondary}">
         <header><i></i><span>${escapeHtml(c.name)}</span></header><ol>${rows}</ol></div>`;

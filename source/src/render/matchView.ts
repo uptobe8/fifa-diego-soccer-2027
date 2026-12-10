@@ -626,6 +626,17 @@ export class MatchView {
    * The referee (and assistants under Standard rules) use the same characters, in a kit picked to contrast
    * with both teams and both keepers, without numbers. Cards and the flag are small props in the hand.
    */
+  refreshRoster():void{
+    const m=this.matchRef;this.names=m.world.players.map(p=>p.number+' '+p.name);
+    const kits=resolveKits(this.clubs[0],this.clubs[1]);
+    for(const t of [0,1] as const){
+      const texture=this.atlases[t];if(!texture)continue;
+      const ps=m.world.players.filter(p=>p.team===t),k=kits[t];
+      const next=createKitAtlas(ps.map(p=>p.name.split(' ').slice(-1)[0].toUpperCase()),ps.map(p=>p.number),contrastColour(k.shirt,k.secondary),'#00000055',{primary:this.clubs[t].primary,secondary:this.clubs[t].secondary,short:this.clubs[t].short});
+      texture.image=next.image;texture.needsUpdate=true;next.dispose();
+    }
+  }
+
   private createOfficials(match: Match, characters: CharacterAssets, avoid: string[], preset: QualityPreset): void {
     const options = ['#111111', '#facc15', '#22d3ee', '#ec4899', '#84cc16', '#f97316'];
     const rgb = (h: string) => new THREE.Color(h);
