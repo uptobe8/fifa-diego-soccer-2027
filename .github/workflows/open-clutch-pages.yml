@@ -107,6 +107,7 @@ jobs:
           python3 -m http.server 8765 --directory source/dist > /tmp/openclutch-http.log 2>&1 &
           node .github/open-clutch/verify.cjs http://127.0.0.1:8765/ local
           node .github/open-clutch/verify-online.cjs http://127.0.0.1:8765/
+          node .github/open-clutch/verify-voice.cjs http://127.0.0.1:8765/
       - name: Publish same verified build at repository root
         run: |
           set -euo pipefail
@@ -181,6 +182,7 @@ jobs:
       - run: |
           node .github/open-clutch/verify.cjs https://uptobe8.github.io/fifa-diego-soccer-2027/ public
           node .github/open-clutch/verify-online.cjs https://uptobe8.github.io/fifa-diego-soccer-2027/
+          node .github/open-clutch/verify-voice.cjs https://uptobe8.github.io/fifa-diego-soccer-2027/
       - uses: actions/upload-artifact@v4
         if: always()
         with:

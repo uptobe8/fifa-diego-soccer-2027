@@ -1,0 +1,3 @@
+# Voz privada de Diego FIFA Cup
+
+En un partido online, ambos jugadores deben pulsar Activar voz y permitir el micrófono. El modo predeterminado es pulsar para hablar; Voz ⚙ permite conversación libre, silencio del rival y volumen independiente. Apagar voz detiene las pistas de captura. El audio viaja por WebRTC; Cloudflare TURN se usa cuando se necesita un relé. El servidor de salas solo transmite señalización y expide credenciales temporales de TURN (dos por jugador y sala). La clave permanente se configura exclusivamente como secreto VOICE_TURN_KEY del Worker. No se graban conversaciones. Al abandonar o finalizar se cierran las conexiones. No hay un límite global de gasto configurado; la franquicia de Cloudflare depende del consumo de la cuenta.
