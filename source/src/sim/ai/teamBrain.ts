@@ -79,6 +79,7 @@ export class TeamBrain {
   private supporters = new Set<number>();
   private homeTmp = { x: 0, z: 0 };
   private transitionTimer = 0;
+  attackStyle:'balanced'|'possession'|'direct'|'wide'='balanced';
 
   constructor(
     readonly team: TeamId,
@@ -290,6 +291,7 @@ export class TeamBrain {
       }
       const slot = this.formation.slots[p.index] ?? this.formation.slots[this.formation.slots.length - 1];
       const raw = slotPosition(world, team, slot, shapeAttacking, ball.pos.x, ball.pos.z);
+      if(shapeAttacking&&this.attackStyle==='wide')raw.z=clamp(raw.z*1.35,-world.pitch.width/2+2,world.pitch.width/2-2);
       // Positional discipline: the shape target eases towards the ideal spot instead of twitching with the ball.
       if (!m.homeInit || hyp(raw.x - m.homeX, raw.z - m.homeZ) > 18) {
         m.homeX = raw.x;

@@ -19,3 +19,13 @@ jobs:
           npm ci
           npx vitest run tests/development.test.ts
           npm run build
+      - run: |
+          npm install --no-save playwright
+          npx playwright install --with-deps chromium
+          python3 -m http.server 8765 --directory source/dist > /tmp/development-http.log 2>&1 &
+          node .github/open-clutch/verify-development.cjs http://127.0.0.1:8765/
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: development-browser-evidence
+          path: evidence/

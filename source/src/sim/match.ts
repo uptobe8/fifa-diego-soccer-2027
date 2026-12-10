@@ -285,6 +285,7 @@ export class Match {
     // Both teams use the same formation. (Previously, the home side — the player's — had 2-1-1 against
     // the opponents' 1-2-1 in 5v5, which lost 2–14 over 24 equal-skill AI matches: an unfair handicap.)
     this.brains = [new TeamBrain(0,tacticalProfile(AI_PROFILES[o.aiOnly || o.twoHumans ? o.difficulty : 'medium'],o.tactics[0]),tacticalFormation(o.format,o.tactics[0].formation)),new TeamBrain(1,tacticalProfile(AI_PROFILES[o.difficulty],o.tactics[1]),tacticalFormation(o.format,o.tactics[1].formation))];
+    this.brains[0].attackStyle=o.tactics[0].attack;this.brains[1].attackStyle=o.tactics[1].attack;
     this.createPlayers();
     this.wireEvents();
     if (!o.aiOnly) {
@@ -429,7 +430,7 @@ export class Match {
           s.shots++;
           if (e.onTarget) s.shotsOnTarget++;
           this.individual.shot(p,e.onTarget);
-          if(p.team===0&&this.drill){this.drill.shot(e.onTarget);if(this.drill.type==='freeKick')this.drillShotAt=this.world.time;}
+          if(p.team===0&&this.drill){this.drill.shot(e.onTarget);if(this.drill.type==='freeKick'&&!Number.isFinite(this.drillShotAt))this.drillShotAt=this.world.time;}
         }
         this.pendingPassTeam = null;
       } else if (e.kind === 'pass' || e.kind === 'through' || e.kind === 'lob') {
@@ -747,7 +748,7 @@ export class Match {
     this.events.emit('cut', {});
   }
 
-  applyTactics(team:TeamId,plan:TacticalPlan):void{if(this.options.mode!=='match')return;this.options.tactics[team]=plan;const brain=this.brains[team];brain.formation=tacticalFormation(this.options.format,plan.formation);brain.profile=tacticalProfile(AI_PROFILES[team===0&&!this.options.aiOnly&&!this.options.twoHumans?'medium':this.options.difficulty],plan);brain.resetMemory();}
+  applyTactics(team:TeamId,plan:TacticalPlan):void{if(this.options.mode!=='match')return;this.options.tactics[team]=plan;const brain=this.brains[team];brain.formation=tacticalFormation(this.options.format,plan.formation);brain.attackStyle=plan.attack;for(const p of this.world.players)if(p.team===team)p.role=brain.formation.slots[p.index]?.role??p.role;brain.profile=tacticalProfile(AI_PROFILES[team===0&&!this.options.aiOnly&&!this.options.twoHumans?'medium':this.options.difficulty],plan);brain.resetMemory();}
 
   private resetDrillPosition():void{
     const d=this.drill,h=this.human,w=this.world;if(!d||!h)return;
@@ -835,7 +836,7 @@ export class Match {
     for (const t of [0, 1] as TeamId[]) {
       const ctx: TacticalContext = { phase: ctxPhase, restart: restartCtx, humanId: this.options.twoHumans && t === 1 ? (humanStalled && this.restart?.team === 1 ? null : this.awayHumanId) : (this.options.twoHumans && t === 0 && this.restart?.team === 1 ? this.humanId : humanForAI), practice };
       this.brains[t].think(w, this.sit, ctx, dt, this.commands);
-      if(this.drill?.type==='freeKick'&&t===1)for(const p of w.players)if(p.team===1&&!p.isGK){this.commands[p.id].move.set(0,0);this.commands[p.id].sprint=false;this.commands[p.id].kick=null;this.commands[p.id].tackle=null;}
+      if(this.drill?.type==='freeKick')for(const p of w.players)if(!p.isGK&&!p.humanControlled&&p.team===t){this.commands[p.id].move.set(0,0);this.commands[p.id].sprint=false;this.commands[p.id].kick=null;this.commands[p.id].tackle=null;}
     }
     if (SIM_PROFILE.enabled) SIM_PROFILE.aiMs += performance.now() - tAi;
 
@@ -904,7 +905,7 @@ export class Match {
 
     w.step(dt, this.commands);
     this.applyLaws(dt);
-    if(this.drill&&!this.drill.done){const gate=this.drill.gatePosition,h=this.human;if(gate&&h&&w.controllerId===h.id&&hyp(w.ball.pos.x-gate.x,w.ball.pos.z-gate.z)<1.9)this.drill.gate();if(this.drill.type==='freeKick'&&this.phase==='playing'&&w.time-this.drillShotAt>5&&Number.isFinite(this.drillShotAt))this.practiceReset();}
+    if(this.drill&&!this.drill.done){const gate=this.drill.gatePosition,h=this.human;if(gate&&h&&w.controllerId===h.id&&hyp(w.ball.pos.x-gate.x,w.ball.pos.z-gate.z)<1.9)this.drill.gate();if(this.drill.type==='freeKick'&&this.phase==='playing'&&Number.isFinite(this.drillShotAt)&&(w.time-this.drillShotAt>5||w.ball.heldBy!==null||w.time-this.drillShotAt>1&&w.ball.speed<.5))this.practiceReset();}
     if (this.options.mode === 'match') this.updateOfficials(dt);
   }
 
@@ -1516,7 +1517,7 @@ export class Match {
     // "o.g."). The celebration is led by a player of the team that benefits: never by the own-goal scorer.
     const goalScorer = w.lastTouchId;
     if(goalScorer!==null)this.individual.goal(w.players[goalScorer],ownGoal);
-    if(team===0&&!ownGoal&&(!this.drill||this.drill.type!=='freeKick'||Number.isFinite(this.drillShotAt)))this.drill?.goal();else this.drill?.interrupt();
+    if(team===0&&!ownGoal&&(!this.drill||this.drill.type!=='freeKick'||Number.isFinite(this.drillShotAt)&&goalScorer===this.humanId))this.drill?.goal();else this.drill?.interrupt();
     let scorer = goalScorer;
     if (scorer !== null && w.players[scorer].team !== team) {
       const att = w.players.filter((p) => p.team === team && !p.isGK && !p.sentOff);

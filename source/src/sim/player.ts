@@ -159,7 +159,7 @@ export class Player {
   constructor(
     readonly id: number,
     readonly team: TeamId,
-    readonly role: Role,
+    public role: Role,
     public number: number,
     public name: string,
     /** Index within the team. */
