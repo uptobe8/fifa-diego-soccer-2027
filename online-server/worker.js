@@ -9,7 +9,7 @@ const allowed=new Set(['https://uptobe8.github.io','http://localhost:5173','http
 export default {
  async fetch(req,env){
   const u=new URL(req.url);
-  if(u.pathname==='/health')return json({ok:true,protocol:1,mode:'private-rooms'});
+  if(u.pathname==='/health')return json({ok:true,protocol:1,mode:'private-rooms',voice:true});
   const origin=req.headers.get('Origin');
   if(origin&&!allowed.has(origin))return json({error:'Origen no autorizado'},403);
   const m=u.pathname.match(/^\/room\/([A-Z2-9]{8})$/);
@@ -21,7 +21,7 @@ export default {
  }
 };
 export class Room {
- constructor(ctx){this.ctx=ctx;this.rate=new Map();this.room=null;ctx.blockConcurrencyWhile(async()=>{this.room=await ctx.storage.get('room')||null;});}
+ constructor(ctx,env){this.ctx=ctx;this.env=env;this.rate=new Map();this.room=null;ctx.blockConcurrencyWhile(async()=>{this.room=await ctx.storage.get('room')||null;});}
  sockets(){return this.ctx.getWebSockets();}
  seat(ws){return ws.deserializeAttachment()?.seat;}
  connected(seat){return this.sockets().some(w=>this.seat(w)===seat);}
@@ -40,6 +40,7 @@ export class Room {
   const r=this.room;
   if(r.tokens[i]&&r.tokens[i]!==token)return json({error:'Sala ocupada'},409);
   if(!r.tokens[i]){if(i===0||r.started)return json({error:'Sala ocupada'},409);r.tokens[i]=token;await this.save();}
+  if(r.voiceReady?.[i]){r.voiceReady[i]=false;await this.save();for(const w of this.sockets())if(this.seat(w)!==i)this.send(w,{type:'voice',kind:'ready',enabled:false});}
   for(const w of this.sockets())if(this.seat(w)===i)w.close(4001,'Conexión reemplazada');
   const pair=new WebSocketPair(),client=pair[0],server=pair[1];
   server.serializeAttachment({seat:i,token});this.ctx.acceptWebSocket(server);
@@ -63,12 +64,39 @@ export class Room {
   }
   if(p.type==='leave'){r.tokens[i]=null;r.ready[i]=false;await this.save();this.broadcast({type:'ended',reason:'El otro jugador ha abandonado el partido.'});ws.close(1000,'Salir');return;}
   if(!r.started)return;
+  if(p.type==='voice'){
+   r.voiceReady??=[false,false];
+   const relay=msg=>{for(const other of this.sockets())if(this.seat(other)!==i)this.send(other,msg);};
+   if(p.kind==='ready'&&typeof p.enabled==='boolean'){
+    if(r.voiceReady[i]!==p.enabled){r.voiceReady[i]=p.enabled;await this.save();}
+    relay({type:'voice',kind:'ready',enabled:p.enabled});return;
+   }
+   if(!r.voiceReady.every(Boolean)||!this.connected(0)||!this.connected(1))return;
+   if(p.kind==='ice-request'){
+    // Credentials are issued only to authenticated, consenting seats. No permanent key leaves the Worker.
+    r.turnIssued??=[0,0];if(r.turnIssued[i]>=2){this.send(ws,{type:'voice',kind:'ice-config',iceServers:[]});return;}
+    r.turnIssued[i]++;await this.save();
+    try{
+     const key=JSON.parse(this.env?.VOICE_TURN_KEY||'null');
+     if(!key?.uid||!key?.secret)throw Error('TURN unavailable');
+     const res=await fetch('https://rtc.live.cloudflare.com/v1/turn/keys/'+encodeURIComponent(key.uid)+'/credentials/generate-ice-servers',{method:'POST',headers:{Authorization:'Bearer '+key.secret,'Content-Type':'application/json'},body:JSON.stringify({ttl:7200})});
+     if(!res.ok)throw Error('TURN error');
+     const data=await res.json();
+     this.send(ws,{type:'voice',kind:'ice-config',iceServers:Array.isArray(data.iceServers)?data.iceServers:[]});
+    }catch{this.send(ws,{type:'voice',kind:'ice-config',iceServers:[]});}
+    return;
+   }
+   if((p.kind==='offer'&&i===0||p.kind==='answer'&&i===1)&&typeof p.sdp==='string'&&p.sdp.length<=16000&&p.sdp.startsWith('v=0')){relay({type:'voice',kind:p.kind,sdp:p.sdp});return;}
+   if(p.kind==='candidate'&&p.candidate&&typeof p.candidate.candidate==='string'&&p.candidate.candidate.length<=2048){const c=p.candidate;relay({type:'voice',kind:'candidate',candidate:{candidate:c.candidate,sdpMid:typeof c.sdpMid==='string'?c.sdpMid.slice(0,40):null,sdpMLineIndex:Number.isInteger(c.sdpMLineIndex)?c.sdpMLineIndex:null,usernameFragment:typeof c.usernameFragment==='string'?c.usernameFragment.slice(0,256):undefined}});}
+   return;
+  }
   // Only the guest can submit remote controls. Only the host can send match state or events.
   if((i===1&&p.type==='input')||(i===0&&['snapshot','event','pause'].includes(p.type))){
    for(const w of this.sockets())if(this.seat(w)!==i)this.send(w,p);
   }
  }
- webSocketClose(ws){this.rate.delete(ws);try{ws.close(1000,'Cerrado');}catch{};if(this.room)this.broadcast(this.lobby());}
- webSocketError(ws){this.rate.delete(ws);try{ws.close(1011,'Conexión perdida');}catch{};if(this.room)this.broadcast(this.lobby());}
+ async clearVoice(ws){const i=this.seat(ws);if(i==null||!this.room?.voiceReady?.[i])return;if(this.sockets().some(other=>other!==ws&&this.seat(other)===i))return;this.room.voiceReady[i]=false;await this.save();for(const other of this.sockets())if(other!==ws&&this.seat(other)!==i)this.send(other,{type:'voice',kind:'ready',enabled:false});}
+ async webSocketClose(ws){this.rate.delete(ws);await this.clearVoice(ws);try{ws.close(1000,'Cerrado');}catch{};if(this.room)this.broadcast(this.lobby());}
+ async webSocketError(ws){this.rate.delete(ws);await this.clearVoice(ws);try{ws.close(1011,'Conexión perdida');}catch{};if(this.room)this.broadcast(this.lobby());}
  async alarm(){for(const w of this.sockets())w.close(4000,'Sala caducada');this.room=null;await this.ctx.storage.deleteAll();}
 }

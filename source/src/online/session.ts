@@ -1,4 +1,5 @@
 import { ALL_TEAMS } from '../sim/nations';
+import { MatchVoice } from './voice';
 import { emptyInput, consumeEdges, type InputFrame } from '../sim/human';
 import { safeInput, mergeInput, type OnlineConfig, type Snapshot } from './protocol';
 const endpoint='wss://diego-fifa-cup-online.uptobe-media-tools.workers.dev';
@@ -9,6 +10,7 @@ interface Lobby {type:'lobby';started:boolean;config:OnlineConfig|null;teams:[st
 export class OnlineSession {
  seat:0|1=0;code='';connected=false;peer=false;started=false;remotePaused=false;remoteInput=emptyInput();lastInput=0;
  latest:Snapshot|null=null;private events:Snapshot['events']=[];private ws:WebSocket|null=null;private token=newToken();private closed=false;
+ private voice:MatchVoice|null=null;
  private retry=0;private retries=0;private dialog:HTMLDialogElement|null=null;private lobby:Lobby|null=null;private timer=0;
  private team:string;private status:HTMLParagraphElement|null=null;private sentAt=0;private startedCallback=false;
  constructor(team:string,private onStart:(c:OnlineConfig)=>void,private onEnd:(message:string)=>void){this.team=team;}
@@ -36,14 +38,15 @@ export class OnlineSession {
   w.addEventListener('open',()=>{this.connected=true;this.retries=0;});
   w.addEventListener('message',e=>{let p;try{p=JSON.parse(e.data);}catch{return;}
    if(p.type==='welcome'){this.connected=true;if(!this.started)this.send({type:'select',team:this.team});}
-   if(p.type==='lobby'){this.lobby=p;this.peer=!!p.connected[1-this.seat];if(p.started&&p.config&&!this.startedCallback)this.begin(p.config);this.renderLobby();}
+   if(p.type==='lobby'){this.lobby=p;this.peer=!!p.connected[1-this.seat];if(!this.peer)this.voice?.disconnected();if(p.started&&p.config&&!this.startedCallback)this.begin(p.config);this.renderLobby();}
    if(p.type==='start')this.begin(p.config);
    if(p.type==='input'&&this.seat===0){this.remoteInput=mergeInput(this.remoteInput,safeInput(p.input));this.lastInput=performance.now();}
    if(p.type==='snapshot'&&this.seat===1){if(!this.latest||p.time>=this.latest.time){this.events.push(...(Array.isArray(p.events)?p.events:[]));this.latest=p;}}
+   if(p.type==='voice')this.voice?.receive(p);
    if(p.type==='pause')this.remotePaused=p.paused===true;
    if(p.type==='ended'){this.close(false);this.onEnd(String(p.reason||'Partido finalizado.'));}
   });
-  w.addEventListener('close',()=>{if(this.ws!==w)return;this.ws=null;this.connected=false;this.peer=false;this.remoteInput=emptyInput();if(this.closed)return;
+  w.addEventListener('close',()=>{if(this.ws!==w)return;this.ws=null;this.connected=false;this.peer=false;this.remoteInput=emptyInput();this.voice?.disconnected();if(this.closed)return;
    if(!this.started&&!this.lobby){this.message('No se pudo acceder: sala inexistente, ocupada o sin conexión.');this.dialog?.querySelectorAll<HTMLButtonElement>('.online-entry button').forEach(b=>b.disabled=false);return;}
    if(++this.retries<=12){this.message('Reconectando…');this.retry=window.setTimeout(()=>this.openSocket(),2000);}else{this.close(false);this.onEnd('No se ha podido recuperar la conexión.');}
   });
@@ -60,12 +63,13 @@ export class OnlineSession {
   for(const k of ['format','minutes'])d.querySelector<HTMLElement>('[data-online-'+k+']')!.parentElement!.hidden=this.seat!==0;
   this.message(this.peer?(p.ready.every(Boolean)?'Los dos jugadores están listos.':'Rival conectado. Elegid equipo y pulsad Estoy listo.'):'Esperando al segundo jugador…');
  }
- private begin(c:OnlineConfig):void{if(this.startedCallback||this.closed)return;this.startedCallback=true;this.started=true;this.dialog?.close();this.dialog?.remove();this.dialog=null;this.status=null;this.onStart(c);}
+ private begin(c:OnlineConfig):void{if(this.startedCallback||this.closed)return;this.startedCallback=true;this.started=true;this.dialog?.close();this.dialog?.remove();this.dialog=null;this.status=null;this.onStart(c);this.voice=new MatchVoice(this.seat,msg=>this.send(msg));}
  send(o:object):boolean{const w=this.ws;if(w?.readyState!==WebSocket.OPEN||w.bufferedAmount>128000)return false;w.send(JSON.stringify(o));return true;}
  sendInput(f:InputFrame):void{const now=performance.now();const edge=Object.values(f.buttons).some(b=>b.pressed||b.released);if(now-this.sentAt<33&&!edge)return;if(this.send({type:'input',input:f})){this.sentAt=now;consumeEdges(f);}}
  consumeRemote():void{consumeEdges(this.remoteInput);}
  readRemote():InputFrame{if(performance.now()-this.lastInput>500)this.remoteInput=emptyInput();return this.remoteInput;}
  takeSnapshot():Snapshot|null{const s=this.latest;if(!s)return null;this.latest=null;s.events=this.events.splice(0);return s;}
- close(notify=true):void{if(this.closed)return;this.closed=true;if(notify)this.send({type:'leave'});clearTimeout(this.retry);clearTimeout(this.timer);this.ws?.close();this.ws=null;this.connected=false;this.dialog?.close();this.dialog?.remove();this.dialog=null;}
+ stopVoice():void{this.voice?.close();this.voice=null;}
+ close(notify=true):void{if(this.closed)return;this.stopVoice();this.closed=true;if(notify)this.send({type:'leave'});clearTimeout(this.retry);clearTimeout(this.timer);this.ws?.close();this.ws=null;this.connected=false;this.dialog?.close();this.dialog?.remove();this.dialog=null;}
  get active():boolean{return !this.closed;}
 }

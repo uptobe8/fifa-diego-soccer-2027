@@ -1667,6 +1667,7 @@ export class Game implements UIHost {
       this.fullTimeTimer -= dt;
       if (this.fullTimeTimer <= 0 && this.state === 'playing') {
         this.state = 'fulltime';
+        this.online?.stopVoice();
         this.input.gameplayActive = false;
         this.ui.showHud(false, false);
         const goals = m.goalLog.map((g) => ({
