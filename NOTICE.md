@@ -45,7 +45,7 @@ Build and test tools (Vite, TypeScript, Vitest, ESLint, Prettier, puppeteer-core
 
 ## Trademarks and team names
 
-- National team names and flags are used descriptively. No federation crests, official kits, sponsor marks or player likenesses are included. Player names are generated.
+- National team names and flags are used descriptively. No federation crests, official kits, sponsor marks or player likenesses are included. Real male player names and available shirt numbers are supplied by open football data; generic 3D characters are not player likenesses. See ROSTER-DATA-LICENSE.md for sources, attribution and changes.
 - "Eclipse" and "Eclipse Foundation" are trademarks of the Eclipse Foundation, and appear here only to identify the licence.
 
 ## Cryptography
