@@ -23,7 +23,7 @@ describe('persistent Diego competitions',()=>{
   const {Management}=api();const m=new Management();m.createUltimate('CATM');const before=m.state.ultimate.coins;
   const f=m.next('ultimate');expect(m.record(f,2,1,[])).toBe(true);expect(m.state.ultimate.coins).toBeGreaterThan(before);
   const p=m.market('ultimate','',0).find((x:any)=>x.team!=='CATM'&&x.price<=m.state.ultimate.coins);expect(p).toBeTruthy();expect(m.buy('ultimate',p.key)).toBe(true);expect(m.buy('ultimate',p.key)).toBe(false);expect(m.squad('ultimate').some((x:any)=>x.id===p.player.id)).toBe(true);
-  expect(m.record(f,2,1,[])).toBe(false);expect(m.state.ultimate.played).toBe(1);expect(m.squad('ultimate').length).toBeGreaterThanOrEqual(11);
+  expect(m.record(f,2,1,[])).toBe(false);expect(m.state.ultimate.played).toBe(1);expect(m.setUltimateName('Diego FC')).toBe(true);expect(m.setUltimateName('<script>')).toBe(false);expect(new Management(m.state).state.ultimate.teamName).toBe('Diego FC');expect(m.squad('ultimate').length).toBeGreaterThanOrEqual(11);
  });
  it('keeps all 78 clubs in one regional competition each',()=>{const {regions}=api();expect(regions().flatMap((x:any)=>x.teams).sort()).toEqual(CLUBS.map(x=>x.short).sort());});
 });

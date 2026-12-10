@@ -1,4 +1,4 @@
-import { Management,type ManagementMode,type LeagueMode } from '../game/management';
+import { Management,type ManagementMode } from '../game/management';
 import { CLUBS,nationByCode } from '../sim/nations';
 import { chooseLineup,rolesFor,compatible,roleLabel } from '../sim/rosters';
 import type { MatchFormat } from '../sim/config';
@@ -33,7 +33,7 @@ export function openManagementDialog(manager:Management,mode:ManagementMode,form
    const b=box();b.append(el('p',mode==='ultimate'?'Construye tu equipo con futbolistas de los 132 equipos. Gana monedas jugando y elige qué fichar. No hay compras con dinero real ni recompensas aleatorias.':'Elige un club. Competiciones personalizadas con los equipos disponibles, jornadas de ida y vuelta y temporadas completas.'));
    const select=selectClub();select.value=CLUBS.some(t=>t.short===defaultTeam)?defaultTeam:'CATM';b.append(select,btn('Comenzar',()=>{if(mode==='career')manager.createCareer(select.value);else if(mode==='league')manager.createLeague(select.value);else manager.createUltimate(select.value);tier=mode==='ultimate'?0:manager.division(mode);render();},true));body.append(b,btn('Volver',close));return;
   }
-  const header=box('management-summary');header.append(el('strong',mode==='ultimate'?'Equipo de Diego · '+name(state.team):name(state.team)));
+  const header=box('management-summary');header.append(el('strong',mode==='ultimate'?(manager.state.ultimate?.teamName??'Equipo de Diego'):name(state.team)));
   if(mode==='career'&&manager.state.career){const c=manager.state.career;header.append(el('span','Temporada '+c.season+' · Presupuesto: '+money(mode,c.budget)));}
   if(mode==='league'&&manager.state.league)header.append(el('span','Temporada '+manager.state.league.season+' · '+manager.state.league.region));
   if(mode==='ultimate'&&manager.state.ultimate)header.append(el('span','Monedas: '+n(manager.state.ultimate.coins)+' · Partidos: '+manager.state.ultimate.played));
@@ -43,12 +43,12 @@ export function openManagementDialog(manager:Management,mode:ManagementMode,form
   const area=box();if(notice){const status=el('p',notice,'management-notice');status.setAttribute('role','status');area.append(status);}
   if(tab==='overview'){
    const next=manager.next(mode);
-   if(mode==='ultimate'){const u=manager.state.ultimate!;area.append(heading('Tu equipo'),el('p',u.won+' victorias · '+u.drawn+' empates · '+u.lost+' derrotas · '+u.goals+' goles'),el('p','Recompensas por partido: 100 monedas, hasta 200 por goles, 250 por ganar o 100 por empatar. Objetivos con recompensas fijas.'));}
+   if(mode==='ultimate'){const u=manager.state.ultimate!;const custom=el('input');custom.value=u.teamName;custom.maxLength=32;custom.setAttribute('aria-label','Nombre de tu equipo');const rename=box('management-tabs');rename.append(custom,btn('Guardar nombre',()=>notify(manager.setUltimateName(custom.value)?'Nombre guardado.':'Nombre inválido: utiliza entre 2 y 32 letras, números o espacios.')));area.append(rename);area.append(heading('Tu equipo'),el('p',u.won+' victorias · '+u.drawn+' empates · '+u.lost+' derrotas · '+u.goals+' goles'),el('p','Recompensas por partido: 100 monedas, hasta 200 por goles, 250 por ganar o 100 por empatar. Objetivos con recompensas fijas.'));}
    else{const l=manager.state[mode]!;const div=manager.division(mode),rows=manager.table(mode,div),rank=rows.findIndex(x=>x.team===l.team)+1,row=rows[rank-1];area.append(heading(l.region+' · División '+(div+1)),el('p','Puesto '+rank+'/'+rows.length+' · '+row.points+' puntos · '+row.played+'/'+(rows.length-1)*2+' partidos'));
     if(l.divisions.length===2)area.append(el('p','Los dos primeros de la segunda división ascienden y los dos últimos de la primera descienden al finalizar la temporada.'));
     if(mode==='career')area.append(heading('Objetivos de la directiva'),el('p','Terminar entre los '+Math.ceil(rows.length/2)+' primeros: 4.000 créditos. Campeón: 5.000 adicionales. Nueva temporada: 3.000. Cada partido aporta presupuesto y experiencia a los jugadores que participan.'));
    }
-   if(next){area.append(heading(mode==='ultimate'?'Siguiente desafío':'Jornada '+next.round),el('p',name(next.team)+' — '+name(next.opponent)+(mode==='ultimate'?'':next.home?' · Local':' · Visitante')),el('p','Formato: '+format+' · Duración y dificultad de tus ajustes.'),btn('Jugar partido',()=>{close();play();},true));}
+   if(next){area.append(heading(mode==='ultimate'?'Siguiente desafío':'Jornada '+next.round),el('p',(mode==='ultimate'?manager.state.ultimate!.teamName:name(next.team))+' — '+name(next.opponent)+(mode==='ultimate'?'':next.home?' · Local':' · Visitante')),el('p','Formato: '+format+' · Duración y dificultad de tus ajustes.'),btn('Jugar partido',()=>{close();play();},true));}
    else if(mode!=='ultimate'){area.append(heading('Temporada finalizada'),el('p','Consulta la clasificación final y empieza la siguiente temporada para aplicar los ascensos, descensos y premios.'),btn('Iniciar nueva temporada',()=>{if(manager.advanceSeason(mode)){tier=manager.division(mode);notify('Nueva temporada iniciada.');}},true));}
   }else if(tab==='table'&&mode!=='ultimate'){
    const l=manager.state[mode]!,choices=box('management-tabs');l.divisions.forEach((_,i)=>choices.append(btn('División '+(i+1),()=>{tier=i;render();},i===tier)));area.append(choices);
@@ -62,7 +62,7 @@ export function openManagementDialog(manager:Management,mode:ManagementMode,form
    const form=box('management-lineup');
    roles.forEach((role,i)=>{const r=el('label',roleLabel[role]+' '+(i+1));const s=el('select');s.setAttribute('aria-label','Titular '+(i+1));for(const p of players.filter(p=>compatible(role,p)))s.append(new Option(p.name+' · '+roleLabel[p.role]+' · '+(p.rating??'—'),p.id));s.value=ids[i]??'';s.addEventListener('change',()=>{const old=ids[i];const other=ids.indexOf(s.value);ids[i]=s.value;if(other>=0&&other!==i){ids[other]=old;for(const [j,select] of Array.from(form.querySelectorAll('select')).entries())select.value=ids[j];}});r.append(s);form.append(r);});area.append(form,btn('Guardar alineación',()=>{if(manager.setLineup(mode,format,ids))notify('Alineación guardada.');else notify('Selecciona titulares válidos sin duplicados.');},true),btn('Alineación automática',()=>{ids=chooseLineup(players,roles).map(p=>p.id);manager.setLineup(mode,format,ids);notify('Alineación automática guardada.');}));
    area.append(heading('Plantilla completa · '+players.length));
-   for(const p of players){const row=box('management-player');row.append(el('span',p.name+' · '+roleLabel[p.role]+' · '+(p.rating??'—')+(ids.includes(p.id)?' · Titular':'')),btn('Vender',()=>{if(!confirm('¿Vender a '+p.name+'?'))return;notify(manager.sell(mode,p.id)?'Jugador vendido.':'No se puede vender: conserva suficientes jugadores por posición.');}));area.append(row);}
+   for(const p of players){const row=box('management-player');row.append(el('span',p.name+' · '+roleLabel[p.role]+' · '+(p.rating??'—')+(mode==='career'?' · EXP '+(manager.state.career?.xp[p.id]??0):'')+(ids.includes(p.id)?' · Titular':'')),btn('Vender',()=>{if(!confirm('¿Vender a '+p.name+'?'))return;notify(manager.sell(mode,p.id)?'Jugador vendido.':'No se puede vender: conserva suficientes jugadores por posición.');}));area.append(row);}
   }else if(tab==='market'&&mode!=='league'){
    const search=el('input');search.type='search';search.placeholder='Buscar futbolista o club';search.value=query;search.setAttribute('aria-label','Buscar futbolista o club');
    const controls=box('management-tabs');const doSearch=()=>{query=search.value;page=0;render();};search.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();doSearch();}});controls.append(search,btn('Buscar',doSearch,true));area.append(controls);

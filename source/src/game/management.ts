@@ -9,7 +9,7 @@ export interface Fixture {id:string;home:string;away:string;score?:[number,numbe
 export interface SeasonResult {season:number;division:number;position:number;points:number;champion:string;movement:string}
 export interface LeagueState {team:string;region:string;season:number;divisions:string[][];rounds:Fixture[][][];history:SeasonResult[]}
 export interface CareerState extends LeagueState {budget:number;moves:Record<string,string>;xp:Record<string,number>;lineups:Partial<Record<MatchFormat,string[]>>;transfers:string[]}
-export interface UltimateState {team:string;coins:number;owned:string[];lineups:Partial<Record<MatchFormat,string[]>>;played:number;won:number;drawn:number;lost:number;goals:number;claimed:string[];history:Array<{opponent:string;score:[number,number]}>}
+export interface UltimateState {team:string;teamName:string;coins:number;owned:string[];lineups:Partial<Record<MatchFormat,string[]>>;played:number;won:number;drawn:number;lost:number;goals:number;claimed:string[];history:Array<{opponent:string;score:[number,number]}>}
 export interface ManagementState {version:1;career:CareerState|null;league:LeagueState|null;ultimate:UltimateState|null}
 export interface Ticket {mode:ManagementMode;id:string;team:string;opponent:string;home:boolean;round:number;season:number}
 export interface Standing {team:string;played:number;won:number;drawn:number;lost:number;gf:number;ga:number;points:number}
@@ -20,6 +20,7 @@ const teamName=(code:string)=>ALL_TEAMS.find(c=>c.short===code)?.name??code;
 const int=(n:unknown,min:number,max:number):n is number=>typeof n==='number'&&Number.isInteger(n)&&n>=min&&n<=max;
 const scoreOK=(s:unknown):s is [number,number]=>Array.isArray(s)&&s.length===2&&s.every(n=>int(n,0,1000));
 const formats=['3v3','5v5','11v11'] as const;
+const validTeamName=(s:unknown):s is string=>typeof s==='string'&&s.length>=2&&s.length<=32&&/^[\p{L}\p{N} ._-]+$/u.test(s);
 const hash=(s:string)=>{let h=2166136261;for(let i=0;i<s.length;i++)h=Math.imul(h^s.charCodeAt(i),16777619)>>>0;return h;};
 export function regions():Array<{name:string;teams:string[]}>{
  const m=new Map<string,string[]>();for(const t of CLUBS){const name=(t.region??'Clubes').replace(/^Clubes · /,'');const list=m.get(name)??[];list.push(t.short);m.set(name,list);}
@@ -73,7 +74,7 @@ export function parseManagement(x:unknown):ManagementState|null{
   if(Object.keys(c.moves).length>400||!Object.entries(c.moves).every(([k,v])=>!!lookup(k)&&typeof v==='string'&&clubSet.has(v)))return null;
   if(Object.keys(c.xp).length>400||!Object.values(c.xp).every(n=>int(n,0,10000)))return null;
  }
- if(x.ultimate!==null){const u=x.ultimate;if(!isRecord(u)||typeof u.team!=='string'||!clubSet.has(u.team)||!int(u.coins,0,100000000)||!Array.isArray(u.owned)||u.owned.length<11||u.owned.length>60||new Set(u.owned).size!==u.owned.length||!u.owned.every(k=>typeof k==='string'&&!!lookup(k))||!validLineups(u.lineups)||!int(u.played,0,1000000)||!int(u.won,0,u.played)||!int(u.drawn,0,u.played)||!int(u.lost,0,u.played)||u.won+u.drawn+u.lost!==u.played||!int(u.goals,0,100000000)||!Array.isArray(u.claimed)||u.claimed.length>3||!u.claimed.every(k=>['first-win','five-wins','ten-goals'].includes(k))||!Array.isArray(u.history)||u.history.length>20||!u.history.every(h=>isRecord(h)&&typeof h.opponent==='string'&&clubSet.has(h.opponent)&&scoreOK(h.score)))return null;}
+ if(x.ultimate!==null){const u=x.ultimate;if(!isRecord(u)||typeof u.team!=='string'||!clubSet.has(u.team)||!validTeamName(u.teamName)||!int(u.coins,0,100000000)||!Array.isArray(u.owned)||u.owned.length<11||u.owned.length>60||new Set(u.owned).size!==u.owned.length||!u.owned.every(k=>typeof k==='string'&&!!lookup(k))||!validLineups(u.lineups)||!int(u.played,0,1000000)||!int(u.won,0,u.played)||!int(u.drawn,0,u.played)||!int(u.lost,0,u.played)||u.won+u.drawn+u.lost!==u.played||!int(u.goals,0,100000000)||!Array.isArray(u.claimed)||u.claimed.length>3||!u.claimed.every(k=>['first-win','five-wins','ten-goals'].includes(k))||!Array.isArray(u.history)||u.history.length>20||!u.history.every(h=>isRecord(h)&&typeof h.opponent==='string'&&clubSet.has(h.opponent)&&scoreOK(h.score)))return null;}
  return structuredClone(x) as unknown as ManagementState;
 }
 export class Management{
@@ -83,7 +84,8 @@ export class Management{
  reset(mode:ManagementMode):void{this.state[mode]=null;this.save();}
  createLeague(team:string){this.state.league=newLeague(team);this.save();}
  createCareer(team:string){this.state.career={...newLeague(team),budget:30000,moves:{},xp:{},lineups:{},transfers:[]};this.save();}
- createUltimate(team:string){if(!clubSet.has(team))throw Error('Club no disponible');const pool=rosterFor(team)?.players??[];const starters=chooseLineup(pool,rolesFor('11v11'));const chosen=[...starters,...pool.filter(p=>!starters.some(s=>s.id===p.id))].slice(0,18);const owned=chosen.map(p=>catalogue().find(q=>q.player.id===p.id)?.key).filter((k):k is string=>!!k);this.state.ultimate={team,coins:2000,owned:[...new Set(owned)],lineups:{},played:0,won:0,drawn:0,lost:0,goals:0,claimed:[],history:[]};this.save();}
+ createUltimate(team:string){if(!clubSet.has(team))throw Error('Club no disponible');const pool=rosterFor(team)?.players??[];const starters=chooseLineup(pool,rolesFor('11v11'));const chosen=[...starters,...pool.filter(p=>!starters.some(s=>s.id===p.id))].slice(0,18);const owned=chosen.map(p=>catalogue().find(q=>q.player.id===p.id)?.key).filter((k):k is string=>!!k);this.state.ultimate={team,teamName:'Diego Ultimate Team',coins:2000,owned:[...new Set(owned)],lineups:{},played:0,won:0,drawn:0,lost:0,goals:0,claimed:[],history:[]};this.save();}
+ setUltimateName(value:string):boolean{const u=this.state.ultimate;const clean=value.trim().replace(/\s+/g,' ');if(!u||!validTeamName(clean))return false;u.teamName=clean;this.save();return true;}
  private league(mode:LeagueMode):LeagueState|null{return this.state[mode];}
  division(mode:LeagueMode):number{const l=this.league(mode);return l?.divisions.findIndex(d=>d.includes(l.team))??-1;}
  table(mode:LeagueMode,tier:number):Standing[]{const l=this.league(mode);return l?.divisions[tier]?standings(l.divisions[tier],l.rounds[tier]):[];}

@@ -83,7 +83,7 @@ export class Game implements UIHost {
   private playManagement(mode:ManagementMode):void{
     const t=this.management.next(mode);if(!t||this.state!=='menu')return;
     const home=nationByCode(t.team),away=nationByCode(t.opponent);if(!home||!away)return;
-    this.managementTicket=t;this.managementRecorded=false;this.cupMatch=null;this.launchTeams=[home,away];
+    this.managementTicket=t;this.managementRecorded=false;this.cupMatch=null;this.launchTeams=[mode==='ultimate'?{...home,name:this.management.state.ultimate!.teamName}:home,away];
     const s=this.settings;this.audio.unlock();this.applyVolumes();this.audio.startCrowd();
     this.launch({mode:'match',format:s.format,difficulty:s.difficulty,duration:s.minutes*60,replays:s.replays,autoSwitch:s.autoSwitch,seed:Math.floor(Math.random()*1e9)});
   }

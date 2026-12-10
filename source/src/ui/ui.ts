@@ -707,7 +707,7 @@ export class UI {
         )
       : this.dataConfirm === 'progress'
         ? confirmBox(
-            'Delete your statistics, match history and achievements? Your settings stay. This can’t be undone.',
+            '¿Borrar tus estadísticas, historial, logros y progreso de carrera, ligas y Ultimate Team? Los ajustes se conservan. No se puede deshacer.',
             'Yes, reset records',
             'dataResetConfirm',
           )
