@@ -1,4 +1,5 @@
 import type { MatchFormat,TeamId } from '../sim/config';
+import { attributesFor,attributeText } from '../sim/attributes';
 import type { Match } from '../sim/match';
 import { rosterFor,chooseLineup,rolesFor,compatible,roleLabel } from '../sim/rosters';
 import type { RosterMember } from '../sim/rosters';
@@ -16,7 +17,7 @@ function openDialog(title:string):{dialog:HTMLDialogElement;body:HTMLElement;clo
 export function editLineup(team:TeamIdentity,format:MatchFormat,preferred:string[],save:(ids:string[])=>void):void{
  const r=rosterFor(team.short);if(!r)return;
  const {body,close}=openDialog('Alineación · '+team.name);
- body.append(text('p','Plantilla masculina · '+(r.season||'Última convocatoria disponible')+' · Media orientativa de participación (no mide la habilidad ni altera la física).'));
+ body.append(text('p','Plantilla masculina · '+(r.season||'Última convocatoria disponible')+' · Media de participación y atributos estimados propios del juego (no son estadísticas de habilidad oficiales).'));
  const roles=rolesFor(format);let lineup=chooseLineup(r.players,roles,preferred);
  const list=document.createElement('div');list.className='roster-list';body.append(list);
  const render=()=>{
@@ -29,7 +30,7 @@ export function editLineup(team:TeamIdentity,format:MatchFormat,preferred:string
    for(const p of choices)select.add(option(p));
    select.value=lineup[i].id;select.setAttribute('aria-label','Titular '+(i+1)+' '+roleLabel[role]);
    select.addEventListener('change',()=>{const p=r.players.find(p=>p.id===select.value);if(p){lineup[i]=p;render();}});
-   row.append(select,text('b',rating(lineup[i]),'roster-rating'));list.append(row);
+   row.append(select,text('b',rating(lineup[i]),'roster-rating'));const a=text('small',attributeText(attributesFor(lineup[i].id,lineup[i].rating,lineup[i].role)),'roster-attributes');row.append(a);list.append(row);
   });
   const bench=text('div','Suplentes disponibles: '+r.players.filter(p=>!active.has(p.id)).length);list.append(bench);
  };

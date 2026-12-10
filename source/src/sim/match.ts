@@ -1016,6 +1016,13 @@ export class Match {
     p.gestureTime = seconds;
   }
 
+  selectCelebration(team:TeamId,style:CelebrationStyle):boolean{
+    if(this.phase!=='goal'||this.lastGoalTeam!==team||this.lastScorer===null||!this.celebration||!Object.hasOwn(GESTURE_FOR,style))return false;
+    this.celebration={...this.celebration,style,duration:Math.min(4,Math.max(this.celebration.duration,this.phaseTime+1.3))};
+    const p=this.world.players[this.lastScorer];if(p&&p.team===team){p.gesture=GESTURE_FOR[style];p.animTime=0;}
+    this.lastCelebration[team]=style;return true;
+  }
+
   private celebrationCommands(): void {
     const w = this.world;
     const scorer = this.lastScorer !== null ? w.players[this.lastScorer] : null;

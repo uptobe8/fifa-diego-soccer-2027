@@ -48,6 +48,7 @@ export interface MatchSummary {
   winner: 0 | 1 | null;
   /** ISO 8601 time the match finished. */
   finishedAt: string;
+  online?: boolean;
 }
 
 /** Running totals and personal bests across every recorded match and shootout. */
@@ -84,6 +85,7 @@ export interface MatchHistoryEntry {
   result: 'win' | 'draw' | 'loss';
   difficulty: Difficulty;
   format: MatchFormat;
+  online?: boolean;
 }
 
 /** Everything saved under `player-progress-v1`: validated by {@link parseProgress} whenever it is read. */
@@ -139,8 +141,10 @@ export function emptyProgress(): PlayerProgress {
 }
 
 /** Build the summary of a finished match from the simulation's own records. */
-export function summariseMatch(m: Match, info: { id: string; team: string; opponent: string; finishedAt: Date }): MatchSummary {
+export function summariseMatch(m: Match, info: { id: string; team: string; opponent: string; finishedAt: Date; seat?: 0|1; online?: boolean }): MatchSummary {
   const mode = m.options.mode === 'penalties' ? 'penalties' : 'match';
+  const seat=info.seat??0,other=seat===0?1:0;
+  const winner=info.online?(m.score[0]===m.score[1]?null:m.score[seat]>m.score[other]?0:1):m.winner;
   return {
     id: info.id,
     mode,
@@ -148,11 +152,12 @@ export function summariseMatch(m: Match, info: { id: string; team: string; oppon
     format: m.options.format,
     team: info.team,
     opponent: info.opponent,
-    goalsFor: m.score[0],
-    goalsAgainst: m.score[1],
-    goals: m.goalLog.map((g) => ({ team: g.team, scorerId: g.scorerId, ownGoal: g.ownGoal })),
-    kicks: m.penKicks.map((k) => ({ ...k })),
-    winner: m.winner,
+    goalsFor: m.score[seat],
+    goalsAgainst: m.score[other],
+    online:info.online===true,
+    goals: m.goalLog.map((g) => ({ team: g.team===seat?0:1, scorerId: g.scorerId, ownGoal: g.ownGoal })),
+    kicks: m.penKicks.map((k) => ({ ...k,team:k.team===seat?0:1 })),
+    winner,
     finishedAt: info.finishedAt.toISOString(),
   };
 }
@@ -203,6 +208,7 @@ export function recordMatch(progress: PlayerProgress, s: MatchSummary): { progre
       result,
       difficulty: s.difficulty,
       format: s.format,
+      online:s.online===true,
     },
     ...p.history,
   ].slice(0, HISTORY_LIMIT);
@@ -320,6 +326,7 @@ export function parseProgress(raw: unknown): PlayerProgress | null {
       result: h.result,
       difficulty: h.difficulty,
       format: h.format,
+      online:h.online===true,
     });
   }
   for (const [id, v] of Object.entries(raw.achievements)) {

@@ -10,6 +10,7 @@
 
 import { MOVE, GK, PLAYER, Role, TeamId } from './config';
 import { cadence } from './gait';
+import { attributesFor, attributeFactor } from './attributes';
 import { Vec2, angleDiff, approachAngle, clamp, hyp } from '../core/math';
 
 /** Animation/action state. Also drives the procedural animation in the renderer. */
@@ -140,6 +141,7 @@ export class Player {
 
   rosterId: string | null = null;
   rating: number | null = null;
+  get attributes(){return attributesFor(this.rosterId,this.rating,this.role);}
   humanControlled = false;
   /** Sent off (Law 12): off the pitch for the rest of the match, can't touch the ball or be selected. */
   sentOff = false;
@@ -240,7 +242,9 @@ export class Player {
       this.intent = mag;
       sprint = cmd.sprint && mag > 0.3 && this.stamina > 0.05;
       let top = sprint ? PLAYER.sprintSpeed * (0.82 + 0.18 * Math.min(1, this.stamina * 2)) : PLAYER.runSpeed;
+      // Keep established ball-carrying speed unchanged so touches never outrun the player.
       if (hasBall) top *= PLAYER.dribbleSpeedFactor;
+      else top *= attributeFactor(this.attributes.pace,0.10);
       if (this.burst > 0) top *= 1.16;
       if (mag > 1e-3) {
         desiredX = (cmd.move.x / Math.max(mag, 1e-6)) * mag * top;
@@ -252,8 +256,8 @@ export class Player {
     this.lastSprint = sprint;
 
     // Stamina.
-    if (sprint && this.speed > 3) this.stamina = Math.max(0, this.stamina - PLAYER.staminaDrain * dt);
-    else this.stamina = Math.min(1, this.stamina + PLAYER.staminaRegen * dt * (this.speed < 3 ? 1.6 : 1));
+    if (sprint && this.speed > 3) this.stamina = Math.max(0, this.stamina - PLAYER.staminaDrain * dt / attributeFactor(this.attributes.stamina,0.22));
+    else this.stamina = Math.min(1, this.stamina + PLAYER.staminaRegen * dt * attributeFactor(this.attributes.stamina,0.12) * (this.speed < 3 ? 1.6 : 1));
 
     if (this.anim === Anim.Dive && this.animTime < GK.diveWindup + 0.05) {
       // Goalkeeper push-off: accelerate into the dive.

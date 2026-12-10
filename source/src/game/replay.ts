@@ -31,6 +31,7 @@ export class ReplayDirector {
   private pos: number;
   private elapsed = 0;
   done = false;
+  playbackRate=1;
 
   constructor(
     readonly frames: Frame[],
@@ -69,11 +70,11 @@ export class ReplayDirector {
   update(dt: number, skip: boolean): ReplayView | null {
     if (this.done) return null;
     this.elapsed += dt;
-    if (skip || this.elapsed > this.maxDuration) {
+    if (skip || this.elapsed > this.maxDuration / Math.max(.5,Math.min(2,this.playbackRate))) {
       this.done = true;
       return null;
     }
-    this.pos += dt * this.rate * this.speed();
+    this.pos += dt * this.rate * this.speed() * Math.max(.5,Math.min(2,this.playbackRate));
     const last = this.frames.length - 1;
     if (this.pos >= last) {
       this.done = true;

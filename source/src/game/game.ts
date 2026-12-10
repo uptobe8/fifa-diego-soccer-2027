@@ -42,6 +42,7 @@ import { MinimapData, UI, UIHost, bindHtml, controlAvailable } from '../ui/ui';
 import { FixedStepClock, Frame, REFRESH_FALLBACK_DT, RefreshEstimate, ReplayBuffer, autoFrameSteps, estimateRefresh, frameIntervalFor } from './frames';
 import { AdaptiveController, AdaptiveOptions, LADDER, levelIndexFor } from './adaptive';
 import { ReplayDirector } from './replay';
+import { SpanishNarrator,MatchExtras } from './extras';
 import { CameraMode, Quality, Settings, classifyDevice, hasStoredSettings, loadSettings, profileFor, saveSettings } from './settings';
 import { Tutorial } from './tutorial';
 import { advance, champion, createTournament, nextPlayerFixture, playerFinish, recordResult, type CupFormat } from './tournament/cup';
@@ -104,7 +105,7 @@ export class Game implements UIHost {
     this.launchTeams=[a,b];this.cupMatch=null;
     this.audio.unlock();this.applyVolumes();this.audio.startCrowd();
     this.launch({mode:'match',format:c.format,difficulty:'medium',duration:c.duration,seed:c.seed,replays:false,autoSwitch:true,twoHumans:this.online.seat===0});
-    this.matchId=null;this.cam.cinematic=null;this.cam.cut();this.ui.hideLineups();
+    this.matchId='online-'+this.online.code+'-'+c.seed;this.cam.cinematic=null;this.cam.cut();this.ui.hideLineups();
     if(this.online.seat===0 && this.match){for(const name of eventNames)this.match.events.on(name,payload=>{this.onlineEvents.push({name,payload});});}
     this.ui.toast('Partido online · '+(this.online.seat===0?a.name:b.name),3);
   }
@@ -122,6 +123,15 @@ export class Game implements UIHost {
   private time = 0;
   private replay: ReplayDirector | null = null;
   private replayAngle = 0;
+  private narrator=new SpanishNarrator();
+  private extras:MatchExtras|null=null;
+  private replayView:0|1|2=0;
+  private replaySpeedIndex=1;
+  private ensureExtras():MatchExtras{
+    if(this.extras)return this.extras;
+    this.extras=new MatchExtras(document.getElementById('app')??this.container,this.container,style=>{this.match?.selectCelebration(0,style);},()=>{const c=this.cam.cinematic;if(c?.kind==='replay'){this.replayView=((this.replayView+1)%3) as 0|1|2;c.manualView=this.replayView;this.cam.cut();}},()=>{this.replaySpeedIndex=(this.replaySpeedIndex+1)%3;const v=[.5,1,1.5][this.replaySpeedIndex];if(this.replay)this.replay.playbackRate=v;return v+'×';},()=>this.endReplay());
+    return this.extras;
+  }
   private pendingReplay: { at: number } | null = null;
   private replayFrames: Frame[] | null = null;
   private excitement = 0;
@@ -491,6 +501,7 @@ export class Game implements UIHost {
   }
 
   private disposeMatch(): void {
+    this.narrator.stop();this.extras?.update(false,false);this.extras?.setWeather('clear',false,false);
     this.ui.hideLineups();
     if (this.view) {
       this.renderer.scene.remove(this.view.root);
@@ -561,7 +572,9 @@ export class Game implements UIHost {
     // A match that starts while a phone is upright starts paused, behind the rotate screen.
     if (this.orientation?.isBlocking) this.onOrientationChange(true);
     this.audio.setCrowdIntensity(0.35);
+    this.ensureExtras().setWeather(this.settings.weather,true,this.settings.reduceMotion);
     if (opts.mode === 'match') {
+      this.narrator.speak('Comienza el partido entre '+this.clubs[0].name+' y '+this.clubs[1].name+'.',this.settings,true);
       this.audio.whistle('short');
       this.ui.banner(`${this.clubs[0].name} v ${this.clubs[1].name}`, `${opts.format} · ${cap(opts.difficulty)}`, 'info', 3);
     } else if (opts.mode === 'practice') {
@@ -778,6 +791,8 @@ export class Game implements UIHost {
         else this.resetAdaptive(true);
       }
     }
+    if(changed==='narrator'&&!s.narrator)this.narrator.stop();
+    if(changed==='weather'||changed==='reduceMotion'||changed==='all')this.extras?.setWeather(s.weather,this.state==='playing',s.reduceMotion);
     if (changed === 'timeOfDay' && !(this.state === 'menu' && this.touchMenuDevice())) this.rebuildViewForQuality();
     if (changed === 'camera' || changed === 'all') this.cam.mode = s.camera;
     if (changed === 'touchSize' || changed === 'touchLeftHanded' || changed === 'all') this.input.touch?.setPrefs(s.touchSize, s.touchLeftHanded);
@@ -907,7 +922,7 @@ export class Game implements UIHost {
         this.view?.turf.emit(p.pos.x, p.pos.z, 10);
         this.crowdLevel = Math.max(this.crowdLevel, 0.75);
       }
-      if (e.kind === 'shot' || e.kind === 'header' || e.kind === 'chip') this.crowdLevel = Math.max(this.crowdLevel, 0.7);
+      if (e.kind === 'shot' || e.kind === 'header' || e.kind === 'chip') {this.crowdLevel = Math.max(this.crowdLevel, 0.7);this.narrator.speak((e.kind==='header'?'Remate de cabeza de ':'Dispara ')+p.name+'!',this.settings);}
     });
     ev.on('touch', () => {
       if (!quiet()) this.audio.touch();
@@ -945,7 +960,7 @@ export class Game implements UIHost {
       if (!quiet()) this.audio.whistle(e.kind);
     });
     ev.on('nearMiss', () => {
-      if (!quiet()) this.audio.ooh();
+      if (!quiet()) {this.audio.ooh();this.narrator.speak('¡Por muy poco!',this.settings);}
     });
     ev.on('banner', (e) => {
       if (quiet()) return;
@@ -960,6 +975,9 @@ export class Game implements UIHost {
     ev.on('goal', (e) => {
       if (quiet()) return;
       // The stadium is mostly home fans: a roar for a home goal, a groan (and a small away-end cheer) otherwise.
+      const scorerName=e.scorerId===null?'':m.world.players[e.scorerId]?.name??'';
+      this.narrator.speak(e.ownGoal?'¡Gol en propia puerta!':'¡Gooool! '+scorerName+' marca para '+this.clubs[e.team].name+'. '+e.score[0]+' a '+e.score[1]+'.',this.settings,true);
+      if(!this.onlineMatch&&e.team===0&&this.settings.goalCelebration!=='auto')m.selectCelebration(0,this.settings.goalCelebration);
       const homeGoal = e.team === (this.onlineMatch ? this.online?.seat ?? 0 : 0);
       if (homeGoal) this.audio.roar(1);
       else {
@@ -1000,6 +1018,7 @@ export class Game implements UIHost {
     ev.on('fullTime', () => {
       if (quiet()) return;
       this.fullTimeTimer = 3.2;
+      this.narrator.speak('¡Final del partido! '+this.clubs[0].name+' '+m.score[0]+', '+this.clubs[1].name+' '+m.score[1]+'.',this.settings,true);
       const [h, a] = m.score;
       if (h >= a) this.audio.cheer(h > a ? 1 : 0.6);
       else this.audio.groan(0.8);
@@ -1014,7 +1033,8 @@ export class Game implements UIHost {
    */
   private recordFinishedMatch(m: Match): string[] {
     if (!this.matchId || this.attract) return [];
-    const summary = summariseMatch(m, { id: this.matchId, team: this.clubs[0].short, opponent: this.clubs[1].short, finishedAt: new Date() });
+    const seat=this.onlineMatch?this.online?.seat??0:0;
+    const summary = summariseMatch(m, { id: this.matchId, team: this.clubs[seat].short, opponent: this.clubs[1-seat].short, finishedAt: new Date(),seat,online:this.onlineMatch });
     this.matchId = null;
     const r = recordMatch(this.progress, summary);
     this.progress = r.progress;
@@ -1256,6 +1276,8 @@ export class Game implements UIHost {
       return;
     }
     this.replay = new ReplayDirector(frames, REPLAY_RATE);
+    this.replaySpeedIndex=1;this.replayView=0;
+    this.narrator.speak('Veamos la repetición de la jugada.',this.settings,true);
     // The replay shows the build-up: live-celebration confetti/fireworks must not hang over it.
     this.view?.celebration.clear();
     this.cam.cinematic = { kind: 'replay', angle: this.replayAngle++, t: 0 };
@@ -1635,6 +1657,8 @@ export class Game implements UIHost {
       Math.max(this.excitement, this.attract ? 0.05 : 0),
       this.wave,
     );
+    this.extras?.setWeather(this.settings.weather,this.state==='playing'&&!this.attract,this.settings.reduceMotion);
+    this.extras?.update(this.state==='playing'&&!this.attract&&!!this.replay,this.state==='playing'&&!this.attract&&!this.onlineMatch&&m.phase==='goal'&&m.lastGoalTeam===0&&this.mode==='match');
     const tRender = performance.now();
     this.diag.add('anim', view.animMs);
     this.diag.add('scene', tRender - tView - view.animMs);
@@ -1676,7 +1700,8 @@ export class Game implements UIHost {
           ownGoal: g.ownGoal,
           scorer: g.scorerName ?? (g.scorerId !== null ? m.world.players[g.scorerId].name : 'Unknown'),
         }));
-        const unlocked = this.onlineMatch ? [] : this.recordFinishedMatch(m);
+        this.extras?.update(false,false);this.extras?.setWeather('clear',false,false);
+        const unlocked = this.recordFinishedMatch(m);
         const cup = this.finishCupMatch(m, unlocked);
         this.ui.showFullTime(this.clubs, [m.score[0], m.score[1]], this.onlineMatch ? (m.score[0]===m.score[1]?null:m.score[0]>m.score[1]?0:1) : m.winner, m.stats, this.mode, goals, m.options.difficulty, unlocked, cup);
       }

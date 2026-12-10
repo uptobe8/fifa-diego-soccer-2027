@@ -217,6 +217,10 @@ export interface Settings {
   dynamicResolution: boolean;
   camera: CameraMode;
   timeOfDay: TimeOfDay;
+  weather: 'clear' | 'rain' | 'snow' | 'fog';
+  narrator: boolean;
+  narratorVolume: number;
+  goalCelebration: 'auto' | 'armsUp' | 'fistPump' | 'cornerRun' | 'huddle' | 'yes' | 'pointSky' | 'applaudFans';
   masterVolume: number;
   sfxVolume: number;
   crowdVolume: number;
@@ -280,6 +284,10 @@ export const DEFAULT_SETTINGS: Settings = {
   dynamicResolution: true,
   camera: 'broadcast',
   timeOfDay: 'night',
+  weather: 'clear',
+  narrator: false,
+  narratorVolume: 0.65,
+  goalCelebration: 'auto',
   masterVolume: 0.8,
   sfxVolume: 0.9,
   crowdVolume: 0.7,
@@ -358,6 +366,8 @@ const ALLOWED: Partial<Record<keyof Settings, readonly string[]>> = {
   format: ['3v3', '5v5', '11v11'],
   squad: ['mixed', 'women', 'men'],
   timeOfDay: ['night', 'dusk', 'day'],
+  weather: ['clear','rain','snow','fog'],
+  goalCelebration: ['auto','armsUp','fistPump','cornerRun','huddle','yes','pointSky','applaudFans'],
   quality: ['low', 'medium', 'high', 'ultra'],
   camera: ['broadcast', 'dynamic', 'tactical'],
 };

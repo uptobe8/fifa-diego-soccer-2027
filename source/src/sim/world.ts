@@ -25,6 +25,7 @@
  * `ballTouch`), so the rules can't miss a touch.
  */
 
+import { attributeFactor } from './attributes';
 import { BALL, GK, KICK_TIMING, PLAYER, PitchConfig, TeamId } from './config';
 import { Ball, BallContact, groundPassSpeed, passEndSpeed, predictBall } from './ball';
 import { Anim, KickRequest, Player, PlayerCommand } from './player';
@@ -354,7 +355,7 @@ export class World {
     // Execution error: base error, plus awkward body angle, sprinting, pressure from the power.
     const facingDot = Math.cos(p.facing) * dirX + Math.sin(p.facing) * dirZ;
     let err = (k.error ?? 0.02) * (1 + (1 - facingDot) * 0.6 + (p.speed > PLAYER.runSpeed ? 0.35 : 0));
-    if (k.kind === 'shot') err *= 0.7 + k.power * 0.6;
+    if (k.kind === 'shot') err *= (0.7 + k.power * 0.6) / attributeFactor(p.attributes.shooting,0.22);
     const angle = Math.atan2(dirZ, dirX) + rng.gaussian() * err;
     dirX = Math.cos(angle);
     dirZ = Math.sin(angle);
@@ -369,7 +370,7 @@ export class World {
 
     switch (k.kind) {
       case 'shot': {
-        const speed = lerp(14, 31.5, k.power);
+        const speed = lerp(14, 31.5, k.power) * attributeFactor(p.attributes.shooting,0.08);
         const goalX = (this.attackDir(p.team) * pitchLen) / 2;
         const D = Math.max(2, Math.abs(goalX - ball.pos.x) / Math.max(0.2, Math.abs(dirX)));
         let h = k.height ?? lerp(0.25, 1.6, k.power);
@@ -768,7 +769,7 @@ export class World {
     } else {
       const turnSharp = misaligned && p.speed > 3;
       const sigma = (sprinting ? 0.06 : 0.022) + (turnSharp ? 0.04 : 0) + (opp.d < 1.5 ? 0.03 : 0);
-      const a = Math.atan2(dirZ, dirX) + this.rng.gaussian() * sigma;
+      const a = Math.atan2(dirZ, dirX) + this.rng.gaussian() * sigma / attributeFactor(p.attributes.dribbling,0.24);
       // Touch weight follows the player's current pace (plus a little if they're accelerating),
       // so the ball stays within playing distance; sprinting knocks it further.
       const desired = ml * (p.lastSprint ? PLAYER.sprintSpeed : PLAYER.runSpeed);
@@ -882,6 +883,7 @@ export class World {
           const facingDot = Math.cos(victim.facing) * fx + Math.sin(victim.facing) * fz; // +1 = from behind
           const front = Math.max(0, -facingDot);
           let chance = slide ? 0.55 + 0.35 * e : 0.22 + 0.58 * e + 0.15 * front - Math.min(0.2, victim.speed * 0.022);
+          chance += (t.attributes.defending-75)*0.002 - (victim.attributes.dribbling-75)*0.001;
           if (shielded) chance -= 0.32;
           if (victim.evade > 0) chance -= 0.45;
           success = this.rng.next() < clamp(chance, 0.04, 0.95);

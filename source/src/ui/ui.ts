@@ -310,7 +310,7 @@ export class UI {
         <div class="menu-row">
           <button class="btn" data-action="practice">Practice</button>
           <button class="btn" data-action="tutorial">Tutorial</button>
-          <button class="btn" data-action="records">Records</button>
+          <button class="btn" data-action="records">Perfil de Diego</button>
         </div>
         <div class="menu-row">
           <button class="btn" data-action="howto">How to play</button>
@@ -513,6 +513,7 @@ export class UI {
           ],
           'Replays can always be skipped with any button.',
         ) +
+        seg('goalCelebration','Celebración de gol',[['auto','Automática'],['armsUp','Brazos arriba'],['fistPump','Puño'],['cornerRun','Córner'],['huddle','En equipo'],['yes','¡Sí!'],['pointSky','Al cielo'],['applaudFans','Aplausos']],'En partidos individuales también puedes cambiarla al marcar.') +
         toggle('minimap', 'Show minimap') +
         toggle('vibration', 'Controller vibration') +
         toggle('reduceMotion', 'Reduce motion', 'Disables camera shake and FOV kicks.') +
@@ -555,9 +556,9 @@ export class UI {
           ['night', 'Night'],
           ['dusk', 'Dusk'],
           ['day', 'Day'],
-        ]);
+        ]) + seg('weather','Meteorología',[['clear','Despejado'],['rain','Lluvia'],['snow','Nieve'],['fog','Niebla']],'Efectos visuales; no cambian la física ni la cámara.');
     } else if (tab === 'audio') {
-      body = range('masterVolume', 'Master volume') + range('sfxVolume', 'Effects') + range('crowdVolume', 'Crowd');
+      body = range('masterVolume', 'Master volume') + range('sfxVolume', 'Effects') + range('crowdVolume', 'Crowd') + toggle('narrator','Narrador en español','Usa la voz española disponible en el dispositivo.') + range('narratorVolume','Volumen del narrador');
     } else if (tab === 'data') {
       body = this.savedDataTab();
     } else {
@@ -994,20 +995,21 @@ export class UI {
     const unlockedCount = Object.keys(p.achievements).length;
     const history = p.history.length
       ? `<table class="history"><caption class="sr-only">Recent matches</caption><tr><th scope="col">Date</th><th scope="col">Match</th><th scope="col">Score</th><th scope="col">Result</th></tr>${p.history
-          .slice(0, 10)
+          .slice(0, 20)
           .map(
             (h) =>
-              `<tr><td>${date(h.finishedAt)}</td><td>${name(h.team)} v ${name(h.opponent)}${h.mode === 'penalties' ? ' (penalties)' : ` · ${escapeHtml(h.format)} · ${cap(h.difficulty)}`}</td><td>${h.goalsFor}–${h.goalsAgainst}</td><td>${h.result === 'win' ? 'Won' : h.result === 'loss' ? 'Lost' : 'Draw'}</td></tr>`,
+              `<tr><td>${date(h.finishedAt)}</td><td>${name(h.team)} v ${name(h.opponent)}${h.online?' · Online':''}${h.mode === 'penalties' ? ' (penalties)' : ` · ${escapeHtml(h.format)} · ${cap(h.difficulty)}`}</td><td>${h.goalsFor}–${h.goalsAgainst}</td><td>${h.result === 'win' ? 'Won' : h.result === 'loss' ? 'Lost' : 'Draw'}</td></tr>`,
           )
           .join('')}</table>`
       : '<p class="desc">No matches yet. Play a match to the final whistle and it will appear here.</p>';
     this.mount(
       'records',
       el(`<div class="screen dim records"><div class="panel">
-      <h2>Records</h2>
+      <h2>Perfil de Diego</h2>
+      <p class="desc">Tu trayectoria · Partidos individuales y online finalizados · Guardado en este navegador</p>
       <h3>Your matches</h3>
       <ul class="record-cards">
-        ${card('Played', st.played)}${card('Won', st.won)}${card('Drawn', st.drawn)}${card('Lost', st.lost)}
+        ${card('Copas ganadas', p.cup.trophies)}${card('Victorias %', st.played ? Math.round(st.won/st.played*100)+'%' : '—')}${card('Logros', unlockedCount+'/'+ACHIEVEMENTS.length)}${card('Played', st.played)}${card('Won', st.won)}${card('Drawn', st.drawn)}${card('Lost', st.lost)}
         ${card('Goals scored', st.goalsFor)}${card('Goals conceded', st.goalsAgainst)}${card('Clean sheets', st.cleanSheets)}
         ${card('Biggest win', best)}${card('Most goals in a match', st.mostGoalsInMatch)}
         ${card('Shootouts won', st.shootoutsWon)}${card('Shootouts lost', st.shootoutsLost)}${card('Penalties saved', st.penaltySaves)}

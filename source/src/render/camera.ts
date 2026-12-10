@@ -25,7 +25,7 @@ import { StadiumLayout, seatHeightAt, stadiumLayout } from './stadium';
 /** Scripted camera shots that temporarily replace the gameplay camera (intro, replay, celebration, penalties…). */
 export type Cinematic =
   | { kind: 'intro'; t: number }
-  | { kind: 'replay'; angle: number; t: number }
+  | { kind: 'replay'; angle: number; t: number; manualView?: 0 | 1 | 2 }
   | { kind: 'celebrate'; t: number }
   | { kind: 'penShoot' }
   | { kind: 'penKeep' }
@@ -373,13 +373,13 @@ export class CameraRig {
           // t = seconds relative to the decisive strike (negative = build-up).
           const b = inp.ball;
           const goalX = Math.sign(b.x || inp.attackDir) * L2;
-          const finish = c.t > 0.15;
+          const finish = c.manualView===undefined ? c.t > 0.15 : c.manualView===2;
           // Hard cut (not a pan) between the build-up and finish angles.
           if (finish !== this.replayFinish) {
             this.replayFinish = finish;
             this.snap = true;
           }
-          if (!finish && c.angle % 2 === 0) {
+          if (!finish && (c.manualView===0 || (c.manualView===undefined && c.angle % 2 === 0))) {
             // Side-on tracking shot, slightly behind the play, framing ball and goal.
             this.desiredPos.set(b.x - Math.sign(goalX) * 6, 4.2, b.z + 12);
             look.set(lerp(b.x, goalX, 0.3), 0.6, b.z * 0.7);
