@@ -30,10 +30,11 @@ game=replace(game,'Math.floor(Math.random() * (NATIONS.length - 1))','Math.floor
 game=replace(game,'return [NATIONS[a], NATIONS[b]];','return [ALL_TEAMS[a], ALL_TEAMS[b]];');
 write('src/game/game.ts',game);
 let main=read('src/main.ts');main=replace(main,"import { Game } from './game/game';","import { Game } from './game/game';\nimport { localizeSpanish } from './ui/es';");
-main=replace(main,'const game = new Game(stage, ui);','localizeSpanish(ui);\nconst game = new Game(stage, ui);');
+main=replace(main,'const game = new Game(stage, ui);','localizeSpanish(document.body);\nconst game = new Game(stage, ui);');
 write('src/main.ts',main);
 fs.copyFileSync(new URL('./es.ts',import.meta.url),file('src/ui/es.ts'));
 let brand=read('src/brand.ts');brand=replace(brand,"tagline: 'Free 3D football in your browser'","tagline: 'Fútbol 3D gratuito en tu navegador'");brand=replace(brand,"tournamentName: 'XI Nations Cup'","tournamentName: 'Copa XI'");brand=replace(brand,"description: 'A free, open-source 3D football game for the browser. Pick a national team and play — no download, no account.'","description: 'Fútbol 3D de código abierto. Selecciones y clubes, competiciones y entrenamiento. Sin descargas ni registro.'");write('src/brand.ts',brand);
 let html=read('index.html');html=replace(html,'<html lang="en">','<html lang="es">');html=replace(html,'%BRAND_NAME% is a free 3D football game for the browser. It needs JavaScript and WebGL2 to run.','%BRAND_NAME% es un juego de fútbol 3D. Necesita JavaScript y WebGL2.');write('index.html',html);
 let pkg=JSON.parse(read('package.json'));pkg.repository.url='https://github.com/uptobe8/fifa-diego-soccer-2027';write('package.json',JSON.stringify(pkg,null,2)+'\n');
+fs.writeFileSync(file('public/site-config.json'),'{}\n');
 console.log('SPANISH_PATCH_APPLIED',clubs.length,'clubs');

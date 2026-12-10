@@ -1218,7 +1218,7 @@ const entries: [string,string][] = [
   ],
   [
     "Lost",
-    "Perdidos"
+    "Perdido"
   ],
   [
     "Points",
@@ -1491,6 +1491,650 @@ const entries: [string,string][] = [
   [
     "Clubes · España",
     "Clubes · España"
+  ],
+  [
+    "Effects",
+    "Efectos"
+  ],
+  [
+    "Crowd",
+    "Público"
+  ],
+  [
+    "Charged",
+    "Con carga"
+  ],
+  [
+    "Connected:",
+    "Conectado:"
+  ],
+  [
+    "Created by",
+    "Creado por"
+  ],
+  [
+    "Credits & licences",
+    "Créditos y licencias"
+  ],
+  [
+    "Turf textures:",
+    "Texturas del césped:"
+  ],
+  [
+    "Crowd and match sounds:",
+    "Sonidos del público y del partido:"
+  ],
+  [
+    "Flags:",
+    "Banderas:"
+  ],
+  [
+    "Font:",
+    "Tipografía:"
+  ],
+  [
+    "Engine:",
+    "Motor gráfico:"
+  ],
+  [
+    "Version",
+    "Versión"
+  ],
+  [
+    "Turn your phone sideways",
+    "Gira el teléfono"
+  ],
+  [
+    "This game is played in landscape. Rotate your phone to continue.",
+    "El juego se juega en horizontal. Gira el teléfono para continuar."
+  ],
+  [
+    "Your match is paused and will carry on when you rotate back.",
+    "El partido está en pausa y continuará al girar el teléfono."
+  ],
+  [
+    "Women, men, or both in every team. Everyone has the same abilities: how a player looks never changes how they play.",
+    "Equipos femeninos, masculinos o mixtos. Todos tienen las mismas capacidades; la apariencia no afecta al juego."
+  ],
+  [
+    "WASD or arrows to move · Space pass · J shoot · K through ball · L lob",
+    "WASD o flechas para moverte · Espacio para pasar · J para tirar · K pase al hueco · L centro"
+  ],
+  [
+    "WASD to move · Left click shoot · Right click pass · Space lob · Q (or middle click) through ball",
+    "WASD para moverte · Clic izquierdo para tirar · Clic derecho para pasar · Espacio para centrar · Q o clic central para pase al hueco"
+  ],
+  [
+    "You can change this any time in Settings → Controls.",
+    "Puedes cambiarlo en cualquier momento en Ajustes → Controles."
+  ],
+  [
+    "Have a controller? Connect it to play — press any button on it once it is plugged in or paired.",
+    "¿Tienes mando? Conéctalo y pulsa cualquier botón una vez conectado."
+  ],
+  [
+    "Movement: left stick or D-pad. Menu pauses, View changes camera.",
+    "Movimiento: joystick izquierdo o cruceta. Menú pausa y View cambia la cámara."
+  ],
+  [
+    "Click",
+    "Pulsa"
+  ],
+  [
+    "then press a key or click a mouse button. Mouse buttons work on the pitch only, never on menus.",
+    "después pulsa una tecla o botón del ratón. El ratón funciona en el campo, no en los menús."
+  ],
+  [
+    "Your settings, records and achievements are saved",
+    "Tus ajustes, registros y logros se guardan"
+  ],
+  [
+    "in this browser only",
+    "solo en este navegador"
+  ],
+  [
+    "There is no account and nothing is sent anywhere. Clearing your browser's site data deletes them, so export a backup if you want to keep them or move them to another browser.",
+    "No hay cuenta ni se envían datos. Si borras los datos del sitio se eliminarán; exporta una copia para conservarlos o trasladarlos a otro navegador."
+  ],
+  [
+    "Delete your statistics, match history and achievements? Your settings stay. This can’t be undone.",
+    "¿Eliminar estadísticas, historial y logros? Se conservan tus ajustes. Esta acción es irreversible."
+  ],
+  [
+    "Delete everything this game has saved in this browser: settings, controls, records and achievements? This can’t be undone.",
+    "¿Eliminar todos los ajustes, controles, registros y logros guardados? Esta acción es irreversible."
+  ],
+  [
+    "This replaces what is saved in this browser now.",
+    "Esto reemplaza los datos guardados actualmente en el navegador."
+  ],
+  [
+    "Import",
+    "Importar"
+  ],
+  [
+    "Auto: up to ~165 fps, evenly paced (144 on a 144 Hz screen, 120 on 240 Hz), lowered only if your device can't keep up (never below 30). Max renders every display refresh (most fluid, most power). 60 / 30 save power.",
+    "Automático: hasta unos 165 FPS, ajustados al dispositivo. Máximo: cada actualización de pantalla. 60/30 ahorran energía."
+  ],
+  [
+    "Left stick",
+    "Joystick izquierdo"
+  ],
+  [
+    "Right stick",
+    "Joystick derecho"
+  ],
+  [
+    "Button",
+    "Botón"
+  ],
+  [
+    "Attacking",
+    "Ataque"
+  ],
+  [
+    "Standing tackle",
+    "Entrada de pie"
+  ],
+  [
+    "Slide tackle",
+    "Entrada deslizante"
+  ],
+  [
+    "Jockey (hold)",
+    "Contener (mantener)"
+  ],
+  [
+    "Move (arrows work too)",
+    "Mover (también con flechas)"
+  ],
+  [
+    "Sprint (hold)",
+    "Esprint (mantener)"
+  ],
+  [
+    "hold for power",
+    "mantén para cargar potencia"
+  ],
+  [
+    "to run. Hold",
+    "para correr. Mantén"
+  ],
+  [
+    "to sprint.",
+    "para esprintar."
+  ],
+  [
+    "passes to the team-mate you're facing.",
+    "pasa al compañero hacia el que miras."
+  ],
+  [
+    "shoots at goal. Steer while shooting to pick a corner.",
+    "dispara a portería. Orienta el tiro para elegir un lado."
+  ],
+  [
+    "Drag the",
+    "Arrastra el"
+  ],
+  [
+    "on the left. Push it to the edge to sprint.",
+    "a la izquierda. Llévalo al borde para esprintar."
+  ],
+  [
+    "Tap",
+    "Pulsa"
+  ],
+  [
+    "to pass to the team-mate you’re facing.",
+    "para pasar al compañero hacia el que miras."
+  ],
+  [
+    "to shoot at goal. Steer while shooting to pick a corner.",
+    "para disparar a portería. Orienta el tiro para elegir un lado."
+  ],
+  [
+    "Left thumb: joystick (push to the edge to sprint). Right thumb:",
+    "Pulgar izquierdo: joystick (al borde para esprintar). Pulgar derecho:"
+  ],
+  [
+    "When the other team has the ball they become",
+    "Cuando el rival tiene el balón se convierten en"
+  ],
+  [
+    "Slide",
+    "Deslizar"
+  ],
+  [
+    "Key",
+    "Tecla"
+  ],
+  [
+    "Showing controls for:",
+    "Controles de:"
+  ],
+  [
+    "Change it in Settings → Controls.",
+    "Cámbialos en Ajustes → Controles."
+  ],
+  [
+    "Score more goals than the computer before the clock runs out. When the other team has the ball, run at the player with it and tackle.",
+    "Marca más goles que la CPU antes de que acabe el tiempo. Cuando el rival tenga el balón, acércate y haz una entrada."
+  ],
+  [
+    "Tips",
+    "Consejos"
+  ],
+  [
+    "Aiming:",
+    "Puntería:"
+  ],
+  [
+    "shots go towards goal automatically. Steer left or right while shooting to pick a corner.",
+    "los tiros apuntan automáticamente a portería. Orienta a izquierda o derecha al tirar."
+  ],
+  [
+    "Passing:",
+    "Pases:"
+  ],
+  [
+    "the pass goes to the team-mate you're pushing towards (a white ring shows who).",
+    "el balón va hacia el compañero al que apuntas (un círculo blanco lo indica)."
+  ],
+  [
+    "Dribbling:",
+    "Regates:"
+  ],
+  [
+    "jogging keeps the ball close; sprinting knocks it further ahead (faster, but easier to steal).",
+    "al trotar mantienes el balón cerca; esprintar lo adelanta y facilita que te lo roben."
+  ],
+  [
+    "Defending:",
+    "Defensa:"
+  ],
+  [
+    "stay goal-side, jockey to contain, and time your tackle. Clip the player before the ball and it's a foul.",
+    "mantente entre el rival y tu portería; contiene y calcula la entrada. Si golpeas antes al jugador que al balón, es falta."
+  ],
+  [
+    "Penalties:",
+    "Penaltis:"
+  ],
+  [
+    "aim the reticle (outside the frame misses) and release at 60–80% power. In goal, watch the shooter's run-up and dive as the ball is struck.",
+    "apunta dentro de la portería y suelta con un 60–80 % de potencia. Como portero, observa la carrera del lanzador y tírate al disparar."
+  ],
+  [
+    "New here? Take the 60-second interactive tutorial to learn moving, passing, shooting and skills on the training pitch. You can find it on the menu any time.",
+    "¿Primera vez? Realiza el tutorial interactivo de 60 segundos para aprender a moverte, pasar, tirar y regatear."
+  ],
+  [
+    "No matches yet. Play a match to the final whistle and it will appear here.",
+    "Todavía no hay partidos. Termina un encuentro para que aparezca aquí."
+  ],
+  [
+    "Your records are saved in this browser only, never sent anywhere. Clearing your browser's site data deletes them. Back them up or reset them in Settings → Saved data.",
+    "Tus registros solo se guardan en este navegador. Si borras los datos del sitio desaparecerán. Crea una copia o restablécelos en Ajustes → Datos guardados."
+  ],
+  [
+    "Unlocked",
+    "Desbloqueado"
+  ],
+  [
+    "Date",
+    "Fecha"
+  ],
+  [
+    "Score",
+    "Marcador"
+  ],
+  [
+    "Result",
+    "Resultado"
+  ],
+  [
+    "Match",
+    "Partido"
+  ],
+  [
+    "Hat-trick",
+    "Triplete"
+  ],
+  [
+    "Comeback",
+    "Remontada"
+  ],
+  [
+    "Champions",
+    "Campeones"
+  ],
+  [
+    "Reach the knockout rounds of the",
+    "Alcanza las eliminatorias de la"
+  ],
+  [
+    "Win the",
+    "Gana la"
+  ],
+  [
+    "16 teams · 4 groups · quarter-finals · up to 6 matches",
+    "16 equipos · 4 grupos · cuartos de final · hasta 6 partidos"
+  ],
+  [
+    "32 teams · 8 groups · round of 16 · up to 7 matches",
+    "32 equipos · 8 grupos · octavos de final · hasta 7 partidos"
+  ],
+  [
+    "A fictional international tournament: group stage, then knockouts. Play your team's matches; the other results are decided as each round is played.",
+    "Torneo ficticio con fase de grupos y eliminatorias. Juega los partidos de tu equipo; los demás resultados se simulan por jornada."
+  ],
+  [
+    "Every match:",
+    "Cada partido:"
+  ],
+  [
+    "Change these in Teams & options before you start; they stay the same for the whole cup.",
+    "Configúralos en Equipos y opciones antes de empezar; se mantienen durante toda la copa."
+  ],
+  [
+    "Next match",
+    "Próximo partido"
+  ],
+  [
+    "Level at full time? It goes straight to a penalty shootout. (A game simplification: the Laws of the Game allow extra time first.)",
+    "¿Empate al final? Se decide directamente en una tanda de penaltis."
+  ],
+  [
+    "To be decided",
+    "Por decidir"
+  ],
+  [
+    "All groups",
+    "Todos los grupos"
+  ],
+  [
+    "The top two go through. Ties:",
+    "Pasan los dos primeros. Desempates:"
+  ],
+  [
+    "Round",
+    "Ronda"
+  ],
+  [
+    "Sudden death",
+    "Muerte súbita"
+  ],
+  [
+    "YOUR KICK",
+    "TU LANZAMIENTO"
+  ],
+  [
+    "YOU ARE IN GOAL",
+    "ERES EL PORTERO"
+  ],
+  [
+    "SAVED!",
+    "¡PARADÓN!"
+  ],
+  [
+    "MISSED!",
+    "¡FALLADO!"
+  ],
+  [
+    "ADVANTAGE",
+    "VENTAJA"
+  ],
+  [
+    "YELLOW CARD",
+    "TARJETA AMARILLA"
+  ],
+  [
+    "RED CARD",
+    "TARJETA ROJA"
+  ],
+  [
+    "Foul by",
+    "Falta de"
+  ],
+  [
+    "play on",
+    "sigue el juego"
+  ],
+  [
+    "Advantage to",
+    "Ventaja para"
+  ],
+  [
+    "after a foul by",
+    "tras falta de"
+  ],
+  [
+    "Yellow card for",
+    "Tarjeta amarilla para"
+  ],
+  [
+    "Red card:",
+    "Tarjeta roja:"
+  ],
+  [
+    "is sent off",
+    "es expulsado"
+  ],
+  [
+    "No goal: a goal can't be scored directly from",
+    "Gol anulado: no se puede marcar directamente desde"
+  ],
+  [
+    "a throw-in",
+    "un saque de banda"
+  ],
+  [
+    "an indirect free kick",
+    "un tiro libre indirecto"
+  ],
+  [
+    "TAKE THE THROW-IN",
+    "SACA DE BANDA"
+  ],
+  [
+    "Press pass to throw",
+    "Pulsa pase para sacar"
+  ],
+  [
+    "The referee asks for the throw-in to be taken",
+    "El árbitro pide que se saque de banda"
+  ],
+  [
+    "TIME-WASTING",
+    "PÉRDIDA DE TIEMPO"
+  ],
+  [
+    "Five-second countdown",
+    "Cuenta atrás de cinco segundos"
+  ],
+  [
+    "The referee judges the throw-in deliberately delayed and starts a five-second countdown",
+    "El árbitro sanciona la demora del saque e inicia una cuenta atrás de cinco segundos"
+  ],
+  [
+    "Move your player with the",
+    "Mueve a tu jugador con"
+  ],
+  [
+    "Move your player with",
+    "Mueve a tu jugador con"
+  ],
+  [
+    "the ball stays at your feet.",
+    "el balón permanece en tus pies."
+  ],
+  [
+    "Push the joystick all the way to the edge to sprint.",
+    "Lleva el joystick al borde para esprintar."
+  ],
+  [
+    "Sprinting knocks the ball further ahead — faster but riskier.",
+    "Al esprintar adelantas el balón: más rápido, pero arriesgado."
+  ],
+  [
+    "while moving to sprint.",
+    "mientras te mueves para esprintar."
+  ],
+  [
+    "Push towards a teammate (a white ring marks the target) and press",
+    "Apunta hacia un compañero (un círculo blanco lo marca) y pulsa"
+  ],
+  [
+    "to pass.",
+    "para pasar."
+  ],
+  [
+    "Run at goal and press",
+    "Corre hacia portería y pulsa"
+  ],
+  [
+    "to shoot. Steer",
+    "para tirar. Orienta"
+  ],
+  [
+    "as you shoot to pick a corner.",
+    "al tirar para elegir un lado."
+  ],
+  [
+    "Now beat the keeper. Mid-power shots towards the corners curl in.",
+    "Supera al portero. Los tiros de potencia media a los lados llevan efecto."
+  ],
+  [
+    "to get the ball back any time.",
+    "para recuperar el balón en cualquier momento."
+  ],
+  [
+    "with a direction to cut and burst past a defender (push backwards for a drag-back).",
+    "con una dirección para recortar y superar al defensor (hacia atrás para arrastrar)."
+  ],
+  [
+    "You're ready!",
+    "¡Ya estás preparado!"
+  ],
+  [
+    "Nice! ✔",
+    "¡Bien! ✔"
+  ],
+  [
+    "The ball is over there: run to it, or press",
+    "El balón está ahí: corre hacia él o pulsa"
+  ],
+  [
+    "to bring it back.",
+    "para recuperarlo."
+  ],
+  [
+    "The ball is over there: run to it. It comes back to you if it stays out of reach.",
+    "Corre hacia el balón. Volverá a ti si queda fuera de alcance."
+  ],
+  [
+    "Through balls",
+    "Pases al hueco"
+  ],
+  [
+    "unlock defences.",
+    "abren las defensas."
+  ],
+  [
+    "When defending,",
+    "Al defender,"
+  ],
+  [
+    "switches player.",
+    "cambia de jugador."
+  ],
+  [
+    "and quit to play a match.",
+    "y sal para jugar un partido."
+  ],
+  [
+    "plays a through ball into space.",
+    "realiza un pase al hueco."
+  ],
+  [
+    "When the other team has the ball, the buttons become Tackle, Switch and Slide.",
+    "Cuando el rival tiene el balón, los botones pasan a Entrada, Cambiar y Deslizar."
+  ],
+  [
+    "Most of its code was written with AI assistance and reviewed by a person, so you may well find bugs or odd choices: they're an invitation to explore, report and improve.",
+    "Gran parte del código se escribió con asistencia de IA y revisión humana; los errores son oportunidades para explorar, informar y mejorar."
+  ],
+  [
+    "started as a weekend experiment in AI-assisted software development: my nephews were visiting, they love football games, so we set out to build our own — in the browser, free for anyone to play. The name grew from one of my nephews’ ideas:",
+    "nació como un experimento de fin de semana de desarrollo con IA: a mis sobrinos les gustan los juegos de fútbol y decidimos crear uno gratuito en el navegador. El nombre surgió de una idea de uno de ellos:"
+  ],
+  [
+    "for open source,",
+    "por el código abierto,"
+  ],
+  [
+    "for the big moments, and",
+    "por los grandes momentos, y"
+  ],
+  [
+    "for football’s starting eleven.",
+    "por el once titular de fútbol."
+  ],
+  [
+    "is open source under the",
+    "es de código abierto bajo la"
+  ],
+  [
+    "a personal project, not affiliated with the Eclipse Foundation.",
+    "un proyecto personal no afiliado a la Eclipse Foundation."
+  ],
+  [
+    "contributions welcome.",
+    "se aceptan contribuciones."
+  ],
+  [
+    "New, simpler keyboard controls:",
+    "Nuevos controles de teclado más sencillos:"
+  ],
+  [
+    "Press",
+    "Pulsa"
+  ],
+  [
+    "Hold",
+    "Mantén"
+  ],
+  [
+    "flag",
+    "bandera"
+  ],
+  [
+    "on penalties",
+    "en penaltis"
+  ],
+  [
+    "(you)",
+    "(tú)"
+  ],
+  [
+    "won by",
+    "ganado por"
+  ],
+  [
+    "out in the",
+    "eliminado en"
+  ],
+  [
+    "win!",
+    "¡gana!"
+  ],
+  [
+    "win the",
+    "gana la"
+  ],
+  [
+    "win",
+    "gana"
   ]
 ];
 const exact = new Map(entries);
@@ -1499,6 +2143,7 @@ const words = entries.filter(([a,b])=>a!==b && !a.includes(' ')).sort((a,b)=>b[0
 const esc=(x:string)=>x.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
 function translate(t:string):string {
  const v=t.trim(); if(!v)return t;
+ if(!/[A-Za-z]/.test(v))return t;
  const direct=exact.get(v); if(direct!==undefined)return t.replace(v,direct);
  let out=t;
  for(const [a,b] of phrases)out=out.split(a).join(b);
