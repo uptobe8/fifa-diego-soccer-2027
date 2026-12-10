@@ -1,0 +1,1591 @@
+{
+  "teams": 131,
+  "players": 3592,
+  "missing": [],
+  "coverage": [
+    {
+      "code": "CATM",
+      "team": "Atlético Madrid",
+      "count": 25,
+      "season": "2026/27",
+      "roles": {
+        "GK": 3,
+        "DEF": 7,
+        "MID": 11,
+        "FWD": 4
+      }
+    },
+    {
+      "code": "CRMA",
+      "team": "Real Madrid CF",
+      "count": 27,
+      "season": "2026/27",
+      "roles": {
+        "GK": 2,
+        "DEF": 10,
+        "MID": 8,
+        "FWD": 7
+      }
+    },
+    {
+      "code": "CBAR",
+      "team": "FC Barcelona",
+      "count": 27,
+      "season": "2026/27",
+      "roles": {
+        "GK": 3,
+        "DEF": 8,
+        "MID": 8,
+        "FWD": 8
+      }
+    },
+    {
+      "code": "CATH",
+      "team": "Athletic Bilbao",
+      "count": 30,
+      "season": "2026/27",
+      "roles": {
+        "GK": 3,
+        "DEF": 10,
+        "MID": 8,
+        "FWD": 9
+      }
+    },
+    {
+      "code": "CBET",
+      "team": "Real Betis",
+      "count": 26,
+      "season": "2026/27",
+      "roles": {
+        "GK": 3,
+        "DEF": 8,
+        "MID": 8,
+        "FWD": 7
+      }
+    },
+    {
+      "code": "CRSO",
+      "team": "Real Sociedad",
+      "count": 24,
+      "season": "2026/27",
+      "roles": {
+        "GK": 2,
+        "DEF": 8,
+        "MID": 8,
+        "FWD": 6
+      }
+    },
+    {
+      "code": "CSEV",
+      "team": "Sevilla FC",
+      "count": 27,
+      "season": "2026/27",
+      "roles": {
+        "GK": 3,
+        "DEF": 9,
+        "MID": 7,
+        "FWD": 8
+      }
+    },
+    {
+      "code": "CVIL",
+      "team": "Villarreal CF",
+      "count": 24,
+      "season": "2026/27",
+      "roles": {
+        "GK": 3,
+        "DEF": 8,
+        "MID": 7,
+        "FWD": 6
+      }
+    },
+    {
+      "code": "CVAL",
+      "team": "Valencia CF",
+      "count": 29,
+      "season": "2026/27",
+      "roles": {
+        "GK": 3,
+        "DEF": 10,
+        "MID": 7,
+        "FWD": 9
+      }
+    },
+    {
+      "code": "CCEL",
+      "team": "RC Celta de Vigo",
+      "count": 25,
+      "season": "2026/27",
+      "roles": {
+        "GK": 3,
+        "DEF": 10,
+        "MID": 3,
+        "FWD": 9
+      }
+    },
+    {
+      "code": "CRAY",
+      "team": "Rayo Vallecano",
+      "count": 26,
+      "season": "2026/27",
+      "roles": {
+        "GK": 3,
+        "DEF": 9,
+        "MID": 8,
+        "FWD": 6
+      }
+    },
+    {
+      "code": "CGET",
+      "team": "Getafe CF",
+      "count": 24,
+      "season": "2026/27",
+      "roles": {
+        "GK": 2,
+        "DEF": 11,
+        "MID": 5,
+        "FWD": 6
+      }
+    },
+    {
+      "code": "COSA",
+      "team": "CA Osasuna",
+      "count": 24,
+      "season": "2026/27",
+      "roles": {
+        "GK": 2,
+        "DEF": 8,
+        "MID": 9,
+        "FWD": 5
+      }
+    },
+    {
+      "code": "CMLL",
+      "team": "RCD Mallorca",
+      "count": 28,
+      "season": "2026/27",
+      "roles": {
+        "GK": 3,
+        "DEF": 7,
+        "MID": 10,
+        "FWD": 8
+      }
+    },
+    {
+      "code": "CGIR",
+      "team": "Girona FC",
+      "count": 29,
+      "season": "2026/27",
+      "roles": {
+        "GK": 4,
+        "DEF": 9,
+        "MID": 8,
+        "FWD": 8
+      }
+    },
+    {
+      "code": "CALA",
+      "team": "Deportivo Alavés",
+      "count": 27,
+      "season": "2026/27",
+      "roles": {
+        "GK": 3,
+        "DEF": 8,
+        "MID": 12,
+        "FWD": 4
+      }
+    },
+    {
+      "code": "CESY",
+      "team": "RCD Espanyol",
+      "count": 25,
+      "season": "2026/27",
+      "roles": {
+        "GK": 2,
+        "DEF": 8,
+        "MID": 6,
+        "FWD": 9
+      }
+    },
+    {
+      "code": "CLEV",
+      "team": "Levante UD",
+      "count": 23,
+      "season": "2026/27",
+      "roles": {
+        "GK": 3,
+        "DEF": 7,
+        "MID": 6,
+        "FWD": 7
+      }
+    },
+    {
+      "code": "CELC",
+      "team": "Elche CF",
+      "count": 28,
+      "season": "2026/27",
+      "roles": {
+        "GK": 2,
+        "DEF": 8,
+        "MID": 12,
+        "FWD": 6
+      }
+    },
+    {
+      "code": "COVI",
+      "team": "Real Oviedo",
+      "count": 27,
+      "season": "2026/27",
+      "roles": {
+        "GK": 2,
+        "DEF": 8,
+        "MID": 9,
+        "FWD": 8
+      }
+    },
+    {
+      "code": "CZAR",
+      "team": "Real Zaragoza",
+      "count": 33,
+      "season": "2024/25",
+      "roles": {
+        "GK": 2,
+        "DEF": 12,
+        "MID": 7,
+        "FWD": 12
+      }
+    },
+    {
+      "code": "CDEP",
+      "team": "Deportivo de La Coruña",
+      "count": 28,
+      "season": "2026/27",
+      "roles": {
+        "GK": 3,
+        "DEF": 10,
+        "MID": 8,
+        "FWD": 7
+      }
+    },
+    {
+      "code": "CVAD",
+      "team": "Real Valladolid",
+      "count": 31,
+      "season": "2026/27",
+      "roles": {
+        "GK": 3,
+        "DEF": 10,
+        "MID": 11,
+        "FWD": 7
+      }
+    },
+    {
+      "code": "CGRA",
+      "team": "Granada CF",
+      "count": 26,
+      "season": "2026/27",
+      "roles": {
+        "GK": 3,
+        "DEF": 10,
+        "MID": 8,
+        "FWD": 5
+      }
+    },
+    {
+      "code": "CLPA",
+      "team": "UD Las Palmas",
+      "count": 29,
+      "season": "2026/27",
+      "roles": {
+        "GK": 2,
+        "DEF": 8,
+        "MID": 16,
+        "FWD": 3
+      }
+    },
+    {
+      "code": "CMAL",
+      "team": "Málaga CF",
+      "count": 28,
+      "season": "2026/27",
+      "roles": {
+        "GK": 2,
+        "DEF": 10,
+        "MID": 13,
+        "FWD": 3
+      }
+    },
+    {
+      "code": "CLIV",
+      "team": "Liverpool F.C.",
+      "count": 31,
+      "season": "2026/27",
+      "roles": {
+        "GK": 5,
+        "DEF": 10,
+        "MID": 7,
+        "FWD": 9
+      }
+    },
+    {
+      "code": "CMCI",
+      "team": "Manchester City F.C.",
+      "count": 27,
+      "season": "2026/27",
+      "roles": {
+        "GK": 3,
+        "DEF": 10,
+        "MID": 8,
+        "FWD": 6
+      }
+    },
+    {
+      "code": "CARS",
+      "team": "Arsenal F.C.",
+      "count": 24,
+      "season": "2026/27",
+      "roles": {
+        "GK": 3,
+        "DEF": 8,
+        "MID": 7,
+        "FWD": 6
+      }
+    },
+    {
+      "code": "CMUN",
+      "team": "Manchester United F.C.",
+      "count": 34,
+      "season": "2026/27",
+      "roles": {
+        "GK": 4,
+        "DEF": 13,
+        "MID": 9,
+        "FWD": 8
+      }
+    },
+    {
+      "code": "CCHE",
+      "team": "Chelsea F.C.",
+      "count": 31,
+      "season": "2026/27",
+      "roles": {
+        "GK": 4,
+        "DEF": 12,
+        "MID": 8,
+        "FWD": 7
+      }
+    },
+    {
+      "code": "CTOT",
+      "team": "Tottenham Hotspur F.C.",
+      "count": 29,
+      "season": "2026/27",
+      "roles": {
+        "GK": 3,
+        "DEF": 8,
+        "MID": 9,
+        "FWD": 9
+      }
+    },
+    {
+      "code": "CNEW",
+      "team": "Newcastle United F.C.",
+      "count": 25,
+      "season": "2026/27",
+      "roles": {
+        "GK": 4,
+        "DEF": 7,
+        "MID": 7,
+        "FWD": 7
+      }
+    },
+    {
+      "code": "CAVL",
+      "team": "Aston Villa F.C.",
+      "count": 33,
+      "season": "2026/27",
+      "roles": {
+        "GK": 3,
+        "DEF": 10,
+        "MID": 11,
+        "FWD": 9
+      }
+    },
+    {
+      "code": "CBHA",
+      "team": "Brighton & Hove Albion F.C.",
+      "count": 31,
+      "season": "2026/27",
+      "roles": {
+        "GK": 3,
+        "DEF": 10,
+        "MID": 13,
+        "FWD": 5
+      }
+    },
+    {
+      "code": "CEVE",
+      "team": "Everton F.C.",
+      "count": 23,
+      "season": "2026/27",
+      "roles": {
+        "GK": 3,
+        "DEF": 6,
+        "MID": 8,
+        "FWD": 6
+      }
+    },
+    {
+      "code": "CWHU",
+      "team": "West Ham United F.C.",
+      "count": 29,
+      "season": "2026/27",
+      "roles": {
+        "GK": 3,
+        "DEF": 9,
+        "MID": 8,
+        "FWD": 9
+      }
+    },
+    {
+      "code": "CNFO",
+      "team": "Nottingham Forest F.C.",
+      "count": 24,
+      "season": "2026/27",
+      "roles": {
+        "GK": 3,
+        "DEF": 9,
+        "MID": 6,
+        "FWD": 6
+      }
+    },
+    {
+      "code": "CCRY",
+      "team": "Crystal Palace F.C.",
+      "count": 28,
+      "season": "2026/27",
+      "roles": {
+        "GK": 3,
+        "DEF": 11,
+        "MID": 6,
+        "FWD": 8
+      }
+    },
+    {
+      "code": "CBRE",
+      "team": "Brentford F.C.",
+      "count": 29,
+      "season": "2026/27",
+      "roles": {
+        "GK": 3,
+        "DEF": 10,
+        "MID": 8,
+        "FWD": 8
+      }
+    },
+    {
+      "code": "CINT",
+      "team": "Inter Milan",
+      "count": 24,
+      "season": "2026/27",
+      "roles": {
+        "GK": 3,
+        "DEF": 6,
+        "MID": 10,
+        "FWD": 5
+      }
+    },
+    {
+      "code": "CMIL",
+      "team": "AC Milan",
+      "count": 26,
+      "season": "2026/27",
+      "roles": {
+        "GK": 3,
+        "DEF": 10,
+        "MID": 10,
+        "FWD": 3
+      }
+    },
+    {
+      "code": "CJUV",
+      "team": "Juventus FC",
+      "count": 31,
+      "season": "2026/27",
+      "roles": {
+        "GK": 4,
+        "DEF": 9,
+        "MID": 9,
+        "FWD": 9
+      }
+    },
+    {
+      "code": "CNAP",
+      "team": "SSC Napoli",
+      "count": 26,
+      "season": "2026/27",
+      "roles": {
+        "GK": 3,
+        "DEF": 10,
+        "MID": 6,
+        "FWD": 7
+      }
+    },
+    {
+      "code": "CROM",
+      "team": "AS Roma",
+      "count": 26,
+      "season": "2026/27",
+      "roles": {
+        "GK": 4,
+        "DEF": 10,
+        "MID": 7,
+        "FWD": 5
+      }
+    },
+    {
+      "code": "CLAZ",
+      "team": "SS Lazio",
+      "count": 35,
+      "season": "2026/27",
+      "roles": {
+        "GK": 4,
+        "DEF": 15,
+        "MID": 9,
+        "FWD": 7
+      }
+    },
+    {
+      "code": "CATA",
+      "team": "Atalanta BC",
+      "count": 26,
+      "season": "2026/27",
+      "roles": {
+        "GK": 3,
+        "DEF": 8,
+        "MID": 10,
+        "FWD": 5
+      }
+    },
+    {
+      "code": "CFIO",
+      "team": "ACF Fiorentina",
+      "count": 26,
+      "season": "2026/27",
+      "roles": {
+        "GK": 3,
+        "DEF": 9,
+        "MID": 5,
+        "FWD": 9
+      }
+    },
+    {
+      "code": "CBOL",
+      "team": "Bologna FC 1909",
+      "count": 29,
+      "season": "2026/27",
+      "roles": {
+        "GK": 3,
+        "DEF": 11,
+        "MID": 6,
+        "FWD": 9
+      }
+    },
+    {
+      "code": "CBAY",
+      "team": "FC Bayern Munich",
+      "count": 36,
+      "season": "2026/27",
+      "roles": {
+        "GK": 7,
+        "DEF": 11,
+        "MID": 11,
+        "FWD": 7
+      }
+    },
+    {
+      "code": "CBVB",
+      "team": "Borussia Dortmund",
+      "count": 30,
+      "season": "2026/27",
+      "roles": {
+        "GK": 4,
+        "DEF": 10,
+        "MID": 12,
+        "FWD": 4
+      }
+    },
+    {
+      "code": "CB04",
+      "team": "Bayer 04 Leverkusen",
+      "count": 27,
+      "season": "2026/27",
+      "roles": {
+        "GK": 3,
+        "DEF": 8,
+        "MID": 8,
+        "FWD": 8
+      }
+    },
+    {
+      "code": "CRBL",
+      "team": "RB Leipzig",
+      "count": 30,
+      "season": "2026/27",
+      "roles": {
+        "GK": 3,
+        "DEF": 9,
+        "MID": 10,
+        "FWD": 8
+      }
+    },
+    {
+      "code": "CSGE",
+      "team": "Eintracht Frankfurt",
+      "count": 29,
+      "season": "2026/27",
+      "roles": {
+        "GK": 4,
+        "DEF": 8,
+        "MID": 9,
+        "FWD": 8
+      }
+    },
+    {
+      "code": "CVFB",
+      "team": "VfB Stuttgart",
+      "count": 30,
+      "season": "2026/27",
+      "roles": {
+        "GK": 4,
+        "DEF": 10,
+        "MID": 8,
+        "FWD": 8
+      }
+    },
+    {
+      "code": "CBMG",
+      "team": "Borussia Mönchengladbach",
+      "count": 30,
+      "season": "2026/27",
+      "roles": {
+        "GK": 4,
+        "DEF": 9,
+        "MID": 12,
+        "FWD": 5
+      }
+    },
+    {
+      "code": "CSVW",
+      "team": "SV Werder Bremen",
+      "count": 33,
+      "season": "2026/27",
+      "roles": {
+        "GK": 4,
+        "DEF": 12,
+        "MID": 9,
+        "FWD": 8
+      }
+    },
+    {
+      "code": "CPSG",
+      "team": "Paris Saint-Germain FC",
+      "count": 41,
+      "season": "2026/27",
+      "roles": {
+        "GK": 5,
+        "DEF": 11,
+        "MID": 13,
+        "FWD": 12
+      }
+    },
+    {
+      "code": "COM",
+      "team": "Olympique de Marseille",
+      "count": 24,
+      "season": "2026/27",
+      "roles": {
+        "GK": 3,
+        "DEF": 8,
+        "MID": 7,
+        "FWD": 6
+      }
+    },
+    {
+      "code": "COL",
+      "team": "Olympique Lyonnais",
+      "count": 29,
+      "season": "2026/27",
+      "roles": {
+        "GK": 4,
+        "DEF": 10,
+        "MID": 8,
+        "FWD": 7
+      }
+    },
+    {
+      "code": "CMON",
+      "team": "AS Monaco FC",
+      "count": 31,
+      "season": "2026/27",
+      "roles": {
+        "GK": 3,
+        "DEF": 8,
+        "MID": 12,
+        "FWD": 8
+      }
+    },
+    {
+      "code": "CLOS",
+      "team": "Lille OSC",
+      "count": 27,
+      "season": "2026/27",
+      "roles": {
+        "GK": 3,
+        "DEF": 9,
+        "MID": 7,
+        "FWD": 8
+      }
+    },
+    {
+      "code": "COGC",
+      "team": "OGC Nice",
+      "count": 32,
+      "season": "2026/27",
+      "roles": {
+        "GK": 3,
+        "DEF": 10,
+        "MID": 11,
+        "FWD": 8
+      }
+    },
+    {
+      "code": "CRCL",
+      "team": "RC Lens",
+      "count": 30,
+      "season": "2026/27",
+      "roles": {
+        "GK": 4,
+        "DEF": 12,
+        "MID": 5,
+        "FWD": 9
+      }
+    },
+    {
+      "code": "CSLB",
+      "team": "SL Benfica",
+      "count": 27,
+      "season": "2026/27",
+      "roles": {
+        "GK": 3,
+        "DEF": 9,
+        "MID": 8,
+        "FWD": 7
+      }
+    },
+    {
+      "code": "CFCP",
+      "team": "FC Porto",
+      "count": 29,
+      "season": "2026/27",
+      "roles": {
+        "GK": 4,
+        "DEF": 10,
+        "MID": 8,
+        "FWD": 7
+      }
+    },
+    {
+      "code": "CSCP",
+      "team": "Sporting CP",
+      "count": 30,
+      "season": "2026/27",
+      "roles": {
+        "GK": 4,
+        "DEF": 10,
+        "MID": 8,
+        "FWD": 8
+      }
+    },
+    {
+      "code": "CAJA",
+      "team": "AFC Ajax",
+      "count": 28,
+      "season": "2026/27",
+      "roles": {
+        "GK": 3,
+        "DEF": 10,
+        "MID": 6,
+        "FWD": 9
+      }
+    },
+    {
+      "code": "CPSV",
+      "team": "PSV Eindhoven",
+      "count": 28,
+      "season": "2026/27",
+      "roles": {
+        "GK": 3,
+        "DEF": 9,
+        "MID": 7,
+        "FWD": 9
+      }
+    },
+    {
+      "code": "CFEY",
+      "team": "Feyenoord",
+      "count": 33,
+      "season": "2026/27",
+      "roles": {
+        "GK": 4,
+        "DEF": 12,
+        "MID": 8,
+        "FWD": 9
+      }
+    },
+    {
+      "code": "CBOC",
+      "team": "Boca Juniors",
+      "count": 28,
+      "season": "2026/27",
+      "roles": {
+        "GK": 3,
+        "DEF": 7,
+        "MID": 12,
+        "FWD": 6
+      }
+    },
+    {
+      "code": "CRIV",
+      "team": "Club Atlético River Plate",
+      "count": 27,
+      "season": "2026/27",
+      "roles": {
+        "GK": 3,
+        "DEF": 10,
+        "MID": 8,
+        "FWD": 6
+      }
+    },
+    {
+      "code": "CFLA",
+      "team": "Clube de Regatas do Flamengo",
+      "count": 27,
+      "season": "2026/27",
+      "roles": {
+        "GK": 3,
+        "DEF": 9,
+        "MID": 8,
+        "FWD": 7
+      }
+    },
+    {
+      "code": "CPAL",
+      "team": "Sociedade Esportiva Palmeiras",
+      "count": 25,
+      "season": "2026/27",
+      "roles": {
+        "GK": 3,
+        "DEF": 10,
+        "MID": 8,
+        "FWD": 4
+      }
+    },
+    {
+      "code": "CSAN",
+      "team": "Santos FC",
+      "count": 57,
+      "season": "2026/27",
+      "roles": {
+        "GK": 6,
+        "DEF": 14,
+        "MID": 23,
+        "FWD": 14
+      }
+    },
+    {
+      "code": "CCOR",
+      "team": "Sport Club Corinthians Paulista",
+      "count": 33,
+      "season": "2026/27",
+      "roles": {
+        "GK": 2,
+        "DEF": 11,
+        "MID": 13,
+        "FWD": 7
+      }
+    },
+    {
+      "code": "CMIA",
+      "team": "Inter Miami CF",
+      "count": 31,
+      "season": "2026/27",
+      "roles": {
+        "GK": 3,
+        "DEF": 11,
+        "MID": 9,
+        "FWD": 8
+      }
+    },
+    {
+      "code": "CAME",
+      "team": "Club América",
+      "count": 32,
+      "season": "2026/27",
+      "roles": {
+        "GK": 4,
+        "DEF": 9,
+        "MID": 13,
+        "FWD": 6
+      }
+    },
+    {
+      "code": "QAT",
+      "team": "Qatar",
+      "count": 29,
+      "season": "2026-11-17",
+      "roles": {
+        "GK": 4,
+        "DEF": 11,
+        "MID": 6,
+        "FWD": 8
+      }
+    },
+    {
+      "code": "ECU",
+      "team": "Ecuador",
+      "count": 26,
+      "season": "2026-11-17",
+      "roles": {
+        "GK": 3,
+        "DEF": 7,
+        "MID": 8,
+        "FWD": 8
+      }
+    },
+    {
+      "code": "SEN",
+      "team": "Senegal",
+      "count": 23,
+      "season": "2026-11-16",
+      "roles": {
+        "GK": 3,
+        "DEF": 7,
+        "MID": 5,
+        "FWD": 8
+      }
+    },
+    {
+      "code": "NED",
+      "team": "Netherlands",
+      "count": 23,
+      "season": "2026-11-16",
+      "roles": {
+        "GK": 3,
+        "DEF": 7,
+        "MID": 7,
+        "FWD": 6
+      }
+    },
+    {
+      "code": "ENG",
+      "team": "England",
+      "count": 26,
+      "season": "",
+      "roles": {
+        "GK": 3,
+        "DEF": 9,
+        "MID": 8,
+        "FWD": 6
+      }
+    },
+    {
+      "code": "IRN",
+      "team": "Iran",
+      "count": 29,
+      "season": "",
+      "roles": {
+        "GK": 4,
+        "DEF": 10,
+        "MID": 11,
+        "FWD": 4
+      }
+    },
+    {
+      "code": "USA",
+      "team": "United States",
+      "count": 26,
+      "season": "2026-11-17",
+      "roles": {
+        "GK": 4,
+        "DEF": 9,
+        "MID": 8,
+        "FWD": 5
+      }
+    },
+    {
+      "code": "WAL",
+      "team": "Wales",
+      "count": 24,
+      "season": "2026-11-17",
+      "roles": {
+        "GK": 3,
+        "DEF": 7,
+        "MID": 6,
+        "FWD": 8
+      }
+    },
+    {
+      "code": "ARG",
+      "team": "Argentina",
+      "count": 28,
+      "season": "2026-11-17",
+      "roles": {
+        "GK": 4,
+        "DEF": 9,
+        "MID": 7,
+        "FWD": 8
+      }
+    },
+    {
+      "code": "KSA",
+      "team": "Saudi Arabia",
+      "count": 30,
+      "season": "2026-11-17",
+      "roles": {
+        "GK": 3,
+        "DEF": 11,
+        "MID": 9,
+        "FWD": 7
+      }
+    },
+    {
+      "code": "MEX",
+      "team": "Mexico",
+      "count": 28,
+      "season": "2026-11-17",
+      "roles": {
+        "GK": 3,
+        "DEF": 9,
+        "MID": 8,
+        "FWD": 8
+      }
+    },
+    {
+      "code": "POL",
+      "team": "Poland",
+      "count": 23,
+      "season": "2026-11-17",
+      "roles": {
+        "GK": 3,
+        "DEF": 6,
+        "MID": 10,
+        "FWD": 4
+      }
+    },
+    {
+      "code": "FRA",
+      "team": "France",
+      "count": 23,
+      "season": "2026-11-15",
+      "roles": {
+        "GK": 3,
+        "DEF": 8,
+        "MID": 5,
+        "FWD": 7
+      }
+    },
+    {
+      "code": "AUS",
+      "team": "Australia",
+      "count": 23,
+      "season": "",
+      "roles": {
+        "GK": 3,
+        "DEF": 10,
+        "MID": 4,
+        "FWD": 6
+      }
+    },
+    {
+      "code": "DEN",
+      "team": "Denmark",
+      "count": 24,
+      "season": "2026-11-17",
+      "roles": {
+        "GK": 3,
+        "DEF": 8,
+        "MID": 6,
+        "FWD": 7
+      }
+    },
+    {
+      "code": "TUN",
+      "team": "Tunisia",
+      "count": 27,
+      "season": "2026-11-17",
+      "roles": {
+        "GK": 3,
+        "DEF": 9,
+        "MID": 8,
+        "FWD": 7
+      }
+    },
+    {
+      "code": "ESP",
+      "team": "Spain",
+      "count": 28,
+      "season": "2026-11-15",
+      "roles": {
+        "GK": 4,
+        "DEF": 8,
+        "MID": 11,
+        "FWD": 5
+      }
+    },
+    {
+      "code": "CRC",
+      "team": "Costa Rica",
+      "count": 24,
+      "season": "2026-06-10",
+      "roles": {
+        "GK": 3,
+        "DEF": 9,
+        "MID": 7,
+        "FWD": 5
+      }
+    },
+    {
+      "code": "GER",
+      "team": "Germany",
+      "count": 24,
+      "season": "",
+      "roles": {
+        "GK": 3,
+        "DEF": 8,
+        "MID": 10,
+        "FWD": 3
+      }
+    },
+    {
+      "code": "JPN",
+      "team": "Japan",
+      "count": 27,
+      "season": "2026-11-17",
+      "roles": {
+        "GK": 3,
+        "DEF": 8,
+        "MID": 11,
+        "FWD": 5
+      }
+    },
+    {
+      "code": "BEL",
+      "team": "Belgium",
+      "count": 26,
+      "season": "",
+      "roles": {
+        "GK": 4,
+        "DEF": 8,
+        "MID": 7,
+        "FWD": 7
+      }
+    },
+    {
+      "code": "CAN",
+      "team": "Canada",
+      "count": 23,
+      "season": "2026-11-16",
+      "roles": {
+        "GK": 3,
+        "DEF": 8,
+        "MID": 6,
+        "FWD": 6
+      }
+    },
+    {
+      "code": "MAR",
+      "team": "Morocco",
+      "count": 27,
+      "season": "2026-11-17",
+      "roles": {
+        "GK": 4,
+        "DEF": 9,
+        "MID": 8,
+        "FWD": 6
+      }
+    },
+    {
+      "code": "CRO",
+      "team": "Croatia",
+      "count": 23,
+      "season": "2026-11-15",
+      "roles": {
+        "GK": 3,
+        "DEF": 7,
+        "MID": 7,
+        "FWD": 6
+      }
+    },
+    {
+      "code": "BRA",
+      "team": "Brazil",
+      "count": 25,
+      "season": "2026-11-17",
+      "roles": {
+        "GK": 3,
+        "DEF": 9,
+        "MID": 6,
+        "FWD": 7
+      }
+    },
+    {
+      "code": "SRB",
+      "team": "Serbia",
+      "count": 24,
+      "season": "",
+      "roles": {
+        "GK": 4,
+        "DEF": 9,
+        "MID": 8,
+        "FWD": 3
+      }
+    },
+    {
+      "code": "SUI",
+      "team": "Switzerland",
+      "count": 28,
+      "season": "2026-11-16",
+      "roles": {
+        "GK": 4,
+        "DEF": 9,
+        "MID": 8,
+        "FWD": 7
+      }
+    },
+    {
+      "code": "CMR",
+      "team": "Cameroon",
+      "count": 28,
+      "season": "2026-11-16",
+      "roles": {
+        "GK": 4,
+        "DEF": 10,
+        "MID": 6,
+        "FWD": 8
+      }
+    },
+    {
+      "code": "POR",
+      "team": "Portugal",
+      "count": 24,
+      "season": "2026-11-17",
+      "roles": {
+        "GK": 3,
+        "DEF": 7,
+        "MID": 5,
+        "FWD": 9
+      }
+    },
+    {
+      "code": "GHA",
+      "team": "Ghana",
+      "count": 26,
+      "season": "2026-11-12",
+      "roles": {
+        "GK": 3,
+        "DEF": 8,
+        "MID": 7,
+        "FWD": 8
+      }
+    },
+    {
+      "code": "URU",
+      "team": "Uruguay",
+      "count": 28,
+      "season": "2026-11-17",
+      "roles": {
+        "GK": 4,
+        "DEF": 9,
+        "MID": 8,
+        "FWD": 7
+      }
+    },
+    {
+      "code": "KOR",
+      "team": "South Korea",
+      "count": 26,
+      "season": "2026-11-17",
+      "roles": {
+        "GK": 3,
+        "DEF": 8,
+        "MID": 11,
+        "FWD": 4
+      }
+    },
+    {
+      "code": "IRQ",
+      "team": "Iraq",
+      "count": 27,
+      "season": "",
+      "roles": {
+        "GK": 4,
+        "DEF": 6,
+        "MID": 13,
+        "FWD": 4
+      }
+    },
+    {
+      "code": "JOR",
+      "team": "Jordan",
+      "count": 25,
+      "season": "2026-11-17",
+      "roles": {
+        "GK": 3,
+        "DEF": 10,
+        "MID": 6,
+        "FWD": 6
+      }
+    },
+    {
+      "code": "UZB",
+      "team": "Uzbekistan",
+      "count": 30,
+      "season": "2026-10-06",
+      "roles": {
+        "GK": 4,
+        "DEF": 8,
+        "MID": 15,
+        "FWD": 3
+      }
+    },
+    {
+      "code": "NZL",
+      "team": "New Zealand",
+      "count": 23,
+      "season": "2026-11-15",
+      "roles": {
+        "GK": 3,
+        "DEF": 9,
+        "MID": 5,
+        "FWD": 6
+      }
+    },
+    {
+      "code": "ALG",
+      "team": "Algeria",
+      "count": 26,
+      "season": "",
+      "roles": {
+        "GK": 3,
+        "DEF": 9,
+        "MID": 7,
+        "FWD": 7
+      }
+    },
+    {
+      "code": "CPV",
+      "team": "Cape Verde",
+      "count": 26,
+      "season": "2026-11-17",
+      "roles": {
+        "GK": 3,
+        "DEF": 8,
+        "MID": 7,
+        "FWD": 8
+      }
+    },
+    {
+      "code": "COD",
+      "team": "DR Congo",
+      "count": 26,
+      "season": "2026-11-17",
+      "roles": {
+        "GK": 3,
+        "DEF": 9,
+        "MID": 9,
+        "FWD": 5
+      }
+    },
+    {
+      "code": "EGY",
+      "team": "Egypt",
+      "count": 25,
+      "season": "",
+      "roles": {
+        "GK": 4,
+        "DEF": 8,
+        "MID": 10,
+        "FWD": 3
+      }
+    },
+    {
+      "code": "CIV",
+      "team": "Ivory Coast",
+      "count": 25,
+      "season": "2026-11-17",
+      "roles": {
+        "GK": 3,
+        "DEF": 7,
+        "MID": 8,
+        "FWD": 7
+      }
+    },
+    {
+      "code": "RSA",
+      "team": "South Africa",
+      "count": 27,
+      "season": "2026-11-17",
+      "roles": {
+        "GK": 3,
+        "DEF": 9,
+        "MID": 5,
+        "FWD": 10
+      }
+    },
+    {
+      "code": "CUW",
+      "team": "Curaçao",
+      "count": 23,
+      "season": "2026-11-15",
+      "roles": {
+        "GK": 3,
+        "DEF": 8,
+        "MID": 6,
+        "FWD": 6
+      }
+    },
+    {
+      "code": "HAI",
+      "team": "Haiti",
+      "count": 27,
+      "season": "2026-10-04",
+      "roles": {
+        "GK": 3,
+        "DEF": 8,
+        "MID": 6,
+        "FWD": 10
+      }
+    },
+    {
+      "code": "PAN",
+      "team": "Panama",
+      "count": 22,
+      "season": "2026-10-05",
+      "roles": {
+        "GK": 3,
+        "DEF": 9,
+        "MID": 8,
+        "FWD": 2
+      }
+    },
+    {
+      "code": "COL",
+      "team": "Colombia",
+      "count": 25,
+      "season": "2026-11-17",
+      "roles": {
+        "GK": 3,
+        "DEF": 8,
+        "MID": 8,
+        "FWD": 6
+      }
+    },
+    {
+      "code": "PAR",
+      "team": "Paraguay",
+      "count": 27,
+      "season": "2026-11-17",
+      "roles": {
+        "GK": 4,
+        "DEF": 9,
+        "MID": 9,
+        "FWD": 5
+      }
+    },
+    {
+      "code": "AUT",
+      "team": "Austria",
+      "count": 24,
+      "season": "2026-11-17",
+      "roles": {
+        "GK": 4,
+        "DEF": 8,
+        "MID": 7,
+        "FWD": 5
+      }
+    },
+    {
+      "code": "BIH",
+      "team": "Bosnia and Herzegovina",
+      "count": 25,
+      "season": "2026-11-17",
+      "roles": {
+        "GK": 3,
+        "DEF": 8,
+        "MID": 9,
+        "FWD": 5
+      }
+    },
+    {
+      "code": "CZE",
+      "team": "Czech Republic",
+      "count": 26,
+      "season": "2026-11-15",
+      "roles": {
+        "GK": 3,
+        "DEF": 9,
+        "MID": 10,
+        "FWD": 4
+      }
+    },
+    {
+      "code": "NOR",
+      "team": "Norway",
+      "count": 23,
+      "season": "",
+      "roles": {
+        "GK": 3,
+        "DEF": 8,
+        "MID": 6,
+        "FWD": 6
+      }
+    },
+    {
+      "code": "SCO",
+      "team": "Scotland",
+      "count": 26,
+      "season": "2026-11-16",
+      "roles": {
+        "GK": 4,
+        "DEF": 9,
+        "MID": 7,
+        "FWD": 6
+      }
+    },
+    {
+      "code": "SWE",
+      "team": "Sweden",
+      "count": 23,
+      "season": "2026-11-17",
+      "roles": {
+        "GK": 3,
+        "DEF": 9,
+        "MID": 6,
+        "FWD": 5
+      }
+    },
+    {
+      "code": "TUR",
+      "team": "Turkey",
+      "count": 26,
+      "season": "2026-11-19",
+      "roles": {
+        "GK": 4,
+        "DEF": 9,
+        "MID": 4,
+        "FWD": 9
+      }
+    }
+  ]
+}
