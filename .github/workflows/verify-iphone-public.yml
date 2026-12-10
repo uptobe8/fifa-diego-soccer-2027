@@ -1,0 +1,26 @@
+name: Verificar versión pública iPhone
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/verify-iphone-public.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: |
+          npm install --no-save playwright
+          npx playwright install --with-deps chromium
+      - run: node .github/open-clutch/verify.cjs https://uptobe8.github.io/fifa-diego-soccer-2027/ public
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: iphone-public-evidence
+          path: evidence/
