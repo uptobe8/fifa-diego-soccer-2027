@@ -35,6 +35,10 @@ describe('11v11 broadcast zoom regression',()=>{
  it('mobile broadcast enlarges 11v11 players without changing the elevated angle or desktop geometry',()=>{
   const desk=frame('11v11',0,0,844/280),phone=frame('11v11',0,0,844/280,true);
   console.log('MOBILE_ZOOM_RATIO',phone.height/desk.height);
+  const extra=phone.height/desk.height/1.1392282426253726;
+  console.log('ADDITIONAL_MOBILE_ZOOM_RATIO',extra);
+  expect(extra).toBeGreaterThanOrEqual(1.095);
+  expect(extra).toBeLessThanOrEqual(1.105);
   expect(phone.height/desk.height).toBeGreaterThanOrEqual(1.12);
   expect(phone.height/desk.height).toBeLessThan(1.35);
   expect(phone.pos.y).toBeCloseTo(desk.pos.y,5);

@@ -48,7 +48,20 @@ const fs=require('node:fs');
   assert.match(await audio.innerText(),/Calidad gráfica/);
   await p.screenshot({path:'evidence/'+label+'-02-ajustes.png',timeout:90000});
   await audio.locator('[data-action=back]').click();
-  await setup.click();
+  await setup.tap();
+  await p.waitForFunction(()=>window.__game?.audio?.ctx?.state==='running',{},{timeout:20000});
+  await p.waitForFunction(()=>window.__game?.audio?.sampleCount===10,{},{timeout:30000});
+  const sound=await p.evaluate(async()=>{
+    const a=window.__game.audio,c=a.ctx;
+    const analyser=c.createAnalyser();a.master.connect(analyser);
+    const data=new Float32Array(analyser.fftSize);let rms=0;
+    const initial=c.currentTime;
+    for(let i=0;i<8;i++){await new Promise(r=>setTimeout(r,150));analyser.getFloatTimeDomainData(data);rms=Math.max(rms,Math.sqrt(data.reduce((s,x)=>s+x*x,0)/data.length));}
+    a.master.disconnect(analyser);
+    return {state:c.state,samples:a.sampleCount,clockAdvanced:c.currentTime>initial,rms};
+  });
+  assert.equal(sound.state,'running');assert.equal(sound.samples,10);assert.ok(sound.clockAdvanced);assert.ok(sound.rms>0.0001,JSON.stringify(sound));
+  console.log('MOBILE_AUDIO_SIGNAL_VERIFIED',JSON.stringify(sound));
   const tiles=p.locator('.team-tile');await tiles.first().waitFor({state:'visible',timeout:60000});
   assert.equal(await tiles.count(),132);
   assert.ok(await p.getByText('Atlético de Madrid',{exact:true}).count()>0);
@@ -94,5 +107,22 @@ const fs=require('node:fs');
     assert.match(await minimize.innerText(),/Instalar \/ pantalla completa/i);
     console.log('FULLSCREEN_EXIT_VERIFIED');
   }
+  // A second context with the fullscreen capability disabled reproduces the iPhone limitation.
+  await p.close();
+  const q=await b.newPage({viewport:{width:844,height:280},screen:{width:844,height:390},hasTouch:true,isMobile:true});
+  await q.addInitScript(()=>{
+    Object.defineProperty(document,'fullscreenEnabled',{get:()=>false});
+    Object.defineProperty(document,'webkitFullscreenEnabled',{get:()=>false});
+    localStorage.setItem('floodlight-fc-settings-v1',JSON.stringify({quality:'low',tutorialSeen:true,controlsChosen:true,deviceProfileApplied:true,adaptiveQuality:false,dynamicResolution:false}));
+  });
+  await q.goto(url+'?verify-fallback='+Date.now(),{waitUntil:'domcontentloaded',timeout:90000});
+  await q.waitForFunction(()=>window.__game?.state==='menu',{},{timeout:180000});
+  await q.locator('.menu [data-action=play]').filter({visible:true}).tap();
+  await q.waitForFunction(()=>window.__game?.state==='playing',{},{timeout:120000});
+  assert.equal(await q.locator('dialog.app-install-dialog').count(),0);
+  assert.equal(await q.evaluate(()=>!!document.fullscreenElement),false);
+  await q.waitForFunction(()=>window.__game.audio.ctx?.state==='running',{},{timeout:20000});
+  console.log('NO_FULLSCREEN_NO_NOTICE_VERIFIED');
+  await q.close();
  }catch(e){console.error('FAIL',e,problems);await p.screenshot({path:'evidence/'+label+'-error.png',timeout:15000}).catch(()=>{});throw e;}finally{await b.close();}
 })().catch(e=>{console.error(e);process.exit(1);});

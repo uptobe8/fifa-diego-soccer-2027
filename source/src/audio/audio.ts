@@ -48,13 +48,15 @@ export class AudioEngine {
   /** Must be called from a user gesture (browser autoplay policy). */
   unlock(): void {
     if (this.ctx) {
-      if (this.ctx.state === 'suspended') void this.ctx.resume();
+      this.resume();
       return;
     }
     const AC = window.AudioContext ?? (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
     if (!AC) return;
     const ctx = new AC();
     this.ctx = ctx;
+    // Resume synchronously in the activating event, even when the context is new.
+    this.resume();
     this.master = ctx.createGain();
     const comp = ctx.createDynamicsCompressor();
     comp.threshold.value = -14;
@@ -174,11 +176,14 @@ export class AudioEngine {
   }
 
   suspend(): void {
-    void this.ctx?.suspend();
+    if (this.ctx?.state === 'running') void this.ctx.suspend().catch(() => {});
   }
 
   resume(): void {
-    void this.ctx?.resume();
+    const ctx = this.ctx;
+    if (!ctx || ctx.state === 'running' || ctx.state === 'closed') return;
+    // Retry on later gestures if still suspended or interrupted.
+    void ctx.resume().catch(() => {});
   }
 
   private makeNoise(seconds: number): AudioBuffer {

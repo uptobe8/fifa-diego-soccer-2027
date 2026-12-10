@@ -69,9 +69,27 @@ jobs:
           cat "$RUNNER_TEMP/camera-red.log"
           test "$rc" -ne 0
           grep -q 'AssertionError: full-size players should remain readable' "$RUNNER_TEMP/camera-red.log"
+      - name: Reproduce previous audio and zoom defects
+        working-directory: source
+        run: |
+          set -euo pipefail
+          git fetch --depth=1 origin 0daa7159a66e919695ad194683ae2ac8a144ef41
+          cp src/audio/audio.ts "$RUNNER_TEMP/audio-fixed.ts"
+          cp src/render/camera.ts "$RUNNER_TEMP/camera-fixed.ts"
+          trap 'cp "$RUNNER_TEMP/audio-fixed.ts" src/audio/audio.ts; cp "$RUNNER_TEMP/camera-fixed.ts" src/render/camera.ts' EXIT
+          git show 0daa7159a66e919695ad194683ae2ac8a144ef41:source/src/audio/audio.ts > src/audio/audio.ts
+          git show 0daa7159a66e919695ad194683ae2ac8a144ef41:source/src/render/camera.ts > src/render/camera.ts
+          set +e
+          npx vitest run tests/audio-mobile-unlock.test.ts tests/camera-zoom-11v11.test.ts > "$RUNNER_TEMP/mobile-red.log" 2>&1
+          rc=$?
+          set -e
+          cat "$RUNNER_TEMP/mobile-red.log"
+          test "$rc" -ne 0
+          grep -q 'resumes a newly created suspended context' "$RUNNER_TEMP/mobile-red.log"
+          grep -q 'ADDITIONAL_MOBILE_ZOOM_RATIO' "$RUNNER_TEMP/mobile-red.log"
       - name: Camera zoom regression and original camera safety tests
         working-directory: source
-        run: npx vitest run tests/camera-zoom-11v11.test.ts tests/camera.test.ts tests/camera-follow.test.ts
+        run: npx vitest run tests/audio-mobile-unlock.test.ts tests/camera-zoom-11v11.test.ts tests/camera.test.ts tests/camera-follow.test.ts
       - name: Verify locally in Chromium before publishing
         run: |
           npm install --no-save playwright

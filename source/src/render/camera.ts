@@ -456,6 +456,10 @@ export class CameraRig {
           const want = clamp(base - 6 + spread * 0.3 + Math.max(0, speed - 10) * 0.35, base - 6, base + 3);
           this.zoomFov += (want - this.zoomFov) * damp(this.snap ? 1e3 : 0.9, dt);
           fov = this.tune.autoZoom ? this.zoomFov : base;
+          // 10% greater projected height, preserving the approved camera position and angle.
+          if (p.length > 80 && this.mobileBroadcast) {
+            fov = 2 * Math.atan(Math.tan(fov * Math.PI / 360) / 1.1) * 180 / Math.PI;
+          }
           break;
         }
         case 'dynamic': {

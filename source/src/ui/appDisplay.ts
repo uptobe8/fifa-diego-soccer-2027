@@ -11,26 +11,14 @@ export function setupAppDisplay(): void {
   const standalone = () => matchMedia('(display-mode: standalone)').matches || matchMedia('(display-mode: fullscreen)').matches && !full() || (navigator as Navigator & { standalone?: boolean }).standalone === true;
   const full = () => !!(d.fullscreenElement || d.webkitFullscreenElement);
   const supported = () => !!((d.fullscreenEnabled && root.requestFullscreen) || (d.webkitFullscreenEnabled && root.webkitRequestFullscreen));
-  const mobile = () => matchMedia('(any-pointer: coarse)').matches || navigator.maxTouchPoints > 0;
   let autoAttempted = false;
-  let dialog: HTMLDialogElement | null = null;
   const refresh = () => {
     const label = full() ? 'Salir de pantalla completa' : standalone() ? 'Modo aplicación' : 'Instalar / pantalla completa';
     for (const b of document.querySelectorAll<HTMLElement>('[data-app-display]')) {
       if (b.textContent !== label) b.textContent = label;
+      // Hide unavailable action; never display installation notices.
+      b.style.display = !full() && (standalone() || !supported()) ? 'none' : '';
     }
-  };
-  const showGuide = (afterClose?: () => void) => {
-    if (dialog?.open) return;
-    dialog = document.createElement('dialog');
-    dialog.className = 'app-install-dialog';
-    dialog.innerHTML = standalone()
-      ? '<h2>Modo aplicación</h2><p>Ya estás jugando en modo aplicación, sin las barras de navegación. Para minimizarlo, utiliza el gesto de inicio o el selector de aplicaciones de tu dispositivo.</p><form method="dialog"><button class="btn primary">Cerrar</button></form>'
-      : '<h2>Jugar a pantalla completa</h2><p>Si tu navegador no permite la pantalla completa de páginas web, puedes instalar el juego como aplicación:</p><ol><li>En iPhone, abre Compartir. En otros dispositivos, abre el menú del navegador.</li><li>Elige Añadir a pantalla de inicio o Instalar aplicación. Activa Abrir como app web si aparece.</li><li>Abre el icono Diego FIFA Cup para jugar en modo aplicación.</li></ol><form method="dialog"><button class="btn primary">'+(afterClose?'Continuar en el navegador':'Cerrar')+'</button></form>';
-    const el = dialog;
-    document.body.append(el);
-    el.addEventListener('close', () => { el.remove(); dialog=null; afterClose?.(); }, { once: true });
-    el.showModal();
   };
   const enter = async () => {
     root.dataset.fullscreenState = 'requesting';
@@ -59,18 +47,14 @@ export function setupAppDisplay(): void {
     if (button.hasAttribute('data-app-display')) {
       event.preventDefault(); event.stopImmediatePropagation(); autoAttempted=true;
       if (full()) { void exit(); return; }
-      if (standalone() || !supported()) { showGuide(); return; }
-      void enter().then(ok=>{if(!ok)showGuide();});
+      if (standalone() || !supported()) return;
+      void enter();
       return;
     }
     const action = button.dataset.action;
     if (!event.isTrusted || autoAttempted || standalone() || full() || !action || !['play','practice','penalties','tutorial','cupPlay'].includes(action)) return;
     autoAttempted=true;
-    if (supported()) { void enter().then(ok=>{if(!ok && mobile()) showGuide();}); return; }
-    if (mobile()) {
-      // Offer the only actual fullscreen path once, before a match begins.
-      event.preventDefault(); event.stopImmediatePropagation();
-      showGuide(()=>{if(button.isConnected)button.click();});
-    }
+    if (supported()) void enter();
+    // Otherwise continue the trusted Play action without interruption.
   },true);
 }

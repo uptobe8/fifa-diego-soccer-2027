@@ -142,6 +142,23 @@ export class Game implements UIHost {
   // ---------------------------------------------------------------------------
 
   async init(): Promise<void> {
+    // Capture trusted gestures before fullscreen or touch controls can consume them,
+    // including interactions during asynchronous asset loading.
+    const unlock = (event: Event) => {
+      if (!event.isTrusted || document.hidden) return;
+      if (event.type === 'pointerdown' && (event as PointerEvent).pointerType !== 'mouse') return;
+      const first = !this.audio.ready;
+      this.audio.unlock();
+      void this.audio.loadSamples(import.meta.env.BASE_URL + 'assets/audio/');
+      if (first) {
+        this.applyVolumes();
+        this.audio.startCrowd();
+        this.audio.setCrowdIntensity(0.2);
+      }
+    };
+    for (const ev of ['pointerdown', 'pointerup', 'touchend', 'keydown', 'click'] as const) {
+      window.addEventListener(ev, unlock, { capture: true, passive: true });
+    }
     try {
       this.ui.setLoading(0.1, 'Initialising graphics…');
       await nextFrame();
@@ -245,16 +262,11 @@ export class Game implements UIHost {
       }
     });
     window.addEventListener('blur', () => this.autoPause());
-    // Unlock audio on the first interaction (autoplay policy).
-    const unlock = () => {
-      this.audio.unlock();
-      void this.audio.loadSamples(import.meta.env.BASE_URL + 'assets/audio/');
-      this.applyVolumes();
-      this.audio.startCrowd();
-      this.audio.setCrowdIntensity(0.2);
-    };
-    // (touchend / click as well: older iOS Safari only treats those as user activation for audio.)
-    for (const ev of ['pointerdown', 'keydown', 'touchend', 'click'] as const) window.addEventListener(ev, unlock, { passive: true });
+    // Recover audio when returning from another app or leaving fullscreen.
+    window.addEventListener('pageshow', () => this.audio.resume());
+    window.addEventListener('focus', () => this.audio.resume());
+    document.addEventListener('fullscreenchange', () => this.audio.resume());
+    document.addEventListener('webkitfullscreenchange', () => this.audio.resume());
     const params = new URLSearchParams(location.search);
     this.diag.onBenchmark = () => {
       void this.runBenchmark();
@@ -479,6 +491,7 @@ export class Game implements UIHost {
 
   resume(): void {
     if (this.state !== 'paused') return;
+    this.audio.unlock();
     this.state = 'playing';
     this.ui.hide();
     this.ui.clearPauseContext();
