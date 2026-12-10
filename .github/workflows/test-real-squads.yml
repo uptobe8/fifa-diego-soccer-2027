@@ -1,0 +1,23 @@
+name: Validar plantillas — sin desplegar
+on:
+  push:
+    branches: [real-squads]
+    paths: ['source/src/**','source/tests/real-squads.test.ts','.github/workflows/test-real-squads.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - working-directory: source
+        run: |
+          npm ci
+          npx vitest run tests/real-squads.test.ts
+      - working-directory: source
+        run: npm run build
