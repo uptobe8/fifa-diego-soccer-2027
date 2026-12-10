@@ -86,7 +86,7 @@ jobs:
           grep -q 'expected true to be false' "$RUNNER_TEMP/dribble-red.log"
       - name: Camera zoom regression and original camera safety tests
         working-directory: source
-        run: npx vitest run tests/management.test.ts tests/diego-enhancements.test.ts tests/real-squads.test.ts tests/online-match.test.ts tests/mobile-dribble.test.ts tests/audio-native-mobile.test.ts tests/audio-mobile-unlock.test.ts tests/controls.test.ts tests/orientation.test.ts tests/camera-zoom-11v11.test.ts tests/camera.test.ts tests/camera-follow.test.ts
+        run: npx vitest run tests/development.test.ts tests/management.test.ts tests/diego-enhancements.test.ts tests/real-squads.test.ts tests/online-match.test.ts tests/mobile-dribble.test.ts tests/audio-native-mobile.test.ts tests/audio-mobile-unlock.test.ts tests/controls.test.ts tests/orientation.test.ts tests/camera-zoom-11v11.test.ts tests/camera.test.ts tests/camera-follow.test.ts
       - name: Verify locally in Chromium before publishing
         run: |
           npm install --no-save playwright
@@ -110,6 +110,7 @@ jobs:
           node .github/open-clutch/verify-voice.cjs http://127.0.0.1:8765/
           node .github/open-clutch/verify-enhancements.cjs http://127.0.0.1:8765/
           node .github/open-clutch/verify-management.cjs http://127.0.0.1:8765/
+          node .github/open-clutch/verify-development.cjs http://127.0.0.1:8765/
       - name: Publish same verified build at repository root
         run: |
           set -euo pipefail
@@ -187,6 +188,7 @@ jobs:
           node .github/open-clutch/verify-voice.cjs https://uptobe8.github.io/fifa-diego-soccer-2027/
           node .github/open-clutch/verify-enhancements.cjs https://uptobe8.github.io/fifa-diego-soccer-2027/
           node .github/open-clutch/verify-management.cjs https://uptobe8.github.io/fifa-diego-soccer-2027/
+          node .github/open-clutch/verify-development.cjs https://uptobe8.github.io/fifa-diego-soccer-2027/
       - uses: actions/upload-artifact@v4
         if: always()
         with:
