@@ -1,0 +1,33 @@
+name: Online multiplayer verification
+on:
+  push:
+    branches: [online-multiplayer]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  integration:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Build and verify online and solo simulation
+        working-directory: source
+        run: |
+          npm ci
+          npm run build
+          npx vitest run tests/online-match.test.ts tests/mobile-dribble.test.ts tests/audio-native-mobile.test.ts tests/audio-mobile-unlock.test.ts tests/controls.test.ts tests/orientation.test.ts tests/camera-zoom-11v11.test.ts tests/camera.test.ts tests/camera-follow.test.ts
+      - name: Real WebSocket multiplayer with two browser contexts
+        run: |
+          npm install --no-save playwright
+          npx playwright install --with-deps chromium
+          python3 -m http.server 8765 --directory source/dist >/tmp/online-http.log 2>&1 &
+          node .github/open-clutch/verify-online.cjs http://127.0.0.1:8765/
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: multiplayer-evidence
+          path: evidence/
