@@ -1,4 +1,4 @@
-name: Verificar versión pública iPhone
+name: Verificar pantalla completa y zoom en versión pública
 on:
   push:
     branches: [main]
