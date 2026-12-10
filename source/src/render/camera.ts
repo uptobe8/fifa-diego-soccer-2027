@@ -193,6 +193,12 @@ export class CameraRig {
     const L2 = p.length / 2;
     const l = this.layout;
     const scale = clamp(p.length / 66, 0.75, 1.6);
+    // Full-size football needs readable players, not a view scaled to the entire pitch.
+    // Keep the 3v3 and 5v5 gantry exactly as shipped.
+    if (p.length > 80) {
+      out.set(clamp(this.target.x, -L2 * 0.78, L2 * 0.78), 15, Math.min(39 + this.target.z * 0.65, l.sideBack - 2));
+      return out;
+    }
     const dist = Math.min((p.width / 2 + 17) * scale * 0.95, l.sideBack - 2);
     const h = Math.min(15 * scale, l.roofY - 1.5);
     out.set(clamp(this.target.x, -L2 * 0.78, L2 * 0.78), h, dist + this.target.z * 0.2);
@@ -428,10 +434,10 @@ export class CameraRig {
       switch (this.mode) {
         case 'broadcast': {
           this.broadcastPos(this.desiredPos);
-          look.set(clamp(this.target.x, -L2 * 0.85, L2 * 0.85), 0, this.target.z * 0.55);
+          look.set(clamp(this.target.x, -L2 * 0.85, L2 * 0.85), 0, this.target.z * (p.length > 80 ? 0.8 : 0.55));
           // Dynamic zoom: tighter when the play is compact around the ball, wider when it opens up
           // or the ball is moving fast (long passes / shots stay in frame).
-          const base = 36 + (p.length > 80 ? 4 : 0);
+          const base = 36;
           let spread = 10;
           if (inp.players) {
             let lo = inp.ball.x,
