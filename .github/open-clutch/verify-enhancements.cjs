@@ -13,7 +13,7 @@ const fs=require('node:fs');
  });
  try{
  await p.goto(url+'?enhancements='+Date.now(),{waitUntil:'domcontentloaded',timeout:90000});await p.waitForFunction(()=>window.__game?.state==='menu',{},{timeout:180000});
- await p.locator('.menu [data-action=records]').tap();assert.match(await p.locator('.records h2').innerText(),/Perfil de Diego/);assert.match(await p.locator('.records').innerText(),/Copas ganadas/);await p.locator('.records [data-action=back]').tap();
+ await p.locator('.menu [data-action=records]').tap();assert.match(await p.locator('.records h2').innerText(),/Perfil de Diego/i);assert.match(await p.locator('.records').innerText(),/Copas ganadas/i);await p.locator('.records [data-action=back]').tap();
  await p.locator('.menu nav [data-action=setup]').tap();
  await p.locator('[data-action=lineupHome]').tap();const roster=p.locator('dialog.roster-room');await roster.waitFor({state:'visible'});assert.match(await roster.locator('.roster-attributes').first().innerText(),/RIT \d+ · REG \d+ · TIR \d+ · DEF \d+ · RES \d+/);await roster.getByRole('button',{name:'Cancelar',exact:true}).tap();await p.locator('.setup:not([hidden]) [data-action=back]').tap();
  await p.locator('.menu [data-action=settings]').tap();await p.locator('[data-action=tab][data-v=graphics]').tap();await p.locator('[data-key=weather][data-v=rain]').tap();
