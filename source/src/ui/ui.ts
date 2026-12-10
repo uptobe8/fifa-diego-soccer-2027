@@ -285,7 +285,7 @@ export class UI {
         <button class="team-pick" data-action="setup" data-side="away" title="Choose the opponent">${flagImg(away)}<span class="tname">${escapeHtml(away.name)}</span><span class="tside">Computer</span></button>
       </div>
       <nav class="menu-nav">
-        <button class="btn primary big" data-action="play">Kick Off<small>${s.format} · ${cap(s.difficulty)} · ${s.minutes} min</small></button>
+        <button class="btn primary big" data-action="play">Jugar partido<small>${s.format === '11v11' ? '11 contra 11 · 22 jugadores' : s.format === '5v5' ? '5 contra 5 · 10 jugadores' : '3 contra 3 · 6 jugadores'} · ${cap(s.difficulty)} · ${s.minutes} min</small></button>
         ${this.cupMenuButton()}
         <div class="menu-row">
           <button class="btn" data-action="setup">Teams &amp; options</button>
@@ -354,9 +354,9 @@ export class UI {
         <div class="option-row"><label>Players</label><div>${seg(
           'format',
           [
-            ['3v3', '3 v 3'],
-            ['5v5', '5 v 5'],
-            ['11v11', '11 v 11'],
+            ['11v11', '11 contra 11'],
+            ['5v5', '5 contra 5'],
+            ['3v3', '3 contra 3'],
           ],
           s.format,
         )}<div class="desc">${FORMAT_DESC[s.format]}</div></div></div>

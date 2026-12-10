@@ -238,6 +238,8 @@ export interface Settings {
   touchSize: 'small' | 'normal' | 'large';
   touchLeftHanded: boolean;
   format: MatchFormat;
+  /** One-time migration to full-sized matches by default; later format choices are retained. */
+  fullMatchDefaultApplied: boolean;
   /** New players start on Easy; a returning player's choice is always kept. */
   difficulty: Difficulty;
   minutes: number;
@@ -294,7 +296,8 @@ export const DEFAULT_SETTINGS: Settings = {
   controlsChosen: false,
   touchSize: 'normal',
   touchLeftHanded: false,
-  format: '5v5',
+  format: '11v11',
+  fullMatchDefaultApplied: true,
   difficulty: 'easy',
   minutes: 4,
   squad: 'mixed',
@@ -390,6 +393,8 @@ export function loadSettings(): Settings {
     // difficulty comes from a version whose default was Medium, so it keeps Medium.
     ...(stored.difficulty === undefined ? { difficulty: 'medium' as const } : {}),
     ...parsed,
+    ...(stored.fullMatchDefaultApplied !== true && parsed.format === '5v5' ? { format: '11v11' as const } : {}),
+    fullMatchDefaultApplied: true,
     ...(replays ? { replays } : {}),
     bindings: { ...structuredClone(DEFAULT_BINDINGS), ...(parsed.bindings ?? {}) },
     kbmBindings: { ...structuredClone(DEFAULT_KBM_BINDINGS), ...(parsed.kbmBindings ?? {}) },
