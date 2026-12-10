@@ -49,6 +49,10 @@ import {
 export interface UIHost {
   settings: Settings;
   startMatch(mode: GameMode): void;
+  openTraining?():void;
+  openTactics?():void;
+  openIndividual?():void;
+  readonly canEditTactics?:boolean;
   startOnline(invite?: string): void;
   openManagement?(mode:'career'|'league'|'ultimate'):void;
   continueManagement?():void;
@@ -353,7 +357,7 @@ export class UI {
       <div class="ts-head"><h2>Elegir equipos</h2><p class="desc">54 selecciones y 78 clubes · Plantillas masculinas reales · Modelos 3D genéricos</p><div class="ts-sides">
         ${sideCard(home, hk, 'home', 'You')}<div class="vs">VS</div>${sideCard(away, ak, 'away', 'Computer')}
       </div></div>
-      <div class="row roster-team-actions"><button class="btn" data-action="lineupHome">Alineación local</button><button class="btn" data-action="lineupAway">Alineación visitante</button></div>
+      <div class="row roster-team-actions"><button class="btn" data-action="lineupHome">Alineación local</button><button class="btn" data-action="lineupAway">Alineación visitante</button><button class="btn" data-action="tactics">Tácticas</button></div>
       <div class="ts-tools">
         <span class="ts-picking">Picking: <b>${this.teamSide === 'home' ? 'your team' : 'the opponent'}</b></span>
         <input class="ts-search interactive" type="search" placeholder="Search countries…" value="${escapeHtml(this.teamQuery)}" aria-label="Search countries">
@@ -885,6 +889,8 @@ export class UI {
       <nav>
         <button class="btn primary" data-action="resume">Resume</button>
         ${this.host.onlineMatch ? '' : `<button class="btn" data-action="restart">Restart ${mode === 'penalties' ? 'shootout' : mode === 'practice' ? 'practice' : 'match'}</button>`}
+        ${mode==='match'?'<button class="btn" data-action="individualStats">Estadísticas individuales</button>':''}
+        ${mode==='match'&&this.host.canEditTactics?'<button class="btn" data-action="tactics">Tácticas</button>':''}
         ${this.host.canEditSubstitutions ? '<button class="btn" data-action="substitutions">Cambios</button>' : ''}
         <button class="btn" data-action="settings">Settings</button>
         <button class="btn" data-action="howto">How to play</button>
@@ -941,6 +947,7 @@ export class UI {
       <div class="big-score">${flagImg(teams[0])}<span>${teams[0].short}</span><span class="n">${score[0]}</span><span style="opacity:.4">–</span><span class="n">${score[1]}</span><span>${teams[1].short}</span>${flagImg(teams[1])}</div>
       ${goalTimeline(goals, teams)}
       ${statsRows}
+      ${mode==='match'?'<button class="btn" data-action="individualStats">Estadísticas individuales</button>':''}
       ${unlocked.length ? `<ul class="ft-achievements" aria-label="Achievements unlocked">${unlocked.map((n) => `<li><span aria-hidden="true">★</span> Achievement unlocked: <b>${escapeHtml(n)}</b></li>`).join('')}</ul>` : ''}
       ${mode === 'match' ? nextStepHint(winner, difficulty) : ''}
       ${cup ? `<p class="cup-note" role="status">${escapeHtml(cup.note)}</p>` : ''}
@@ -1049,8 +1056,10 @@ export class UI {
       case 'play':
         this.host.startMatch('match');
         break;
+      case 'individualStats': this.host.openIndividual?.();break;
+      case 'tactics': this.host.openTactics?.();break;
       case 'practice':
-        this.host.startMatch('practice');
+        if(this.host.openTraining)this.host.openTraining();else this.host.startMatch('practice');
         break;
       case 'penalties':
         this.host.startMatch('penalties');

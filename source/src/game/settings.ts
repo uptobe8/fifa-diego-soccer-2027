@@ -1,3 +1,4 @@
+import {sanitizeTactics,defaultTactics,type TacticalPlan} from '../sim/development';
 /*
  * Copyright (c) 2026 Christopher Guindon
  *
@@ -242,6 +243,7 @@ export interface Settings {
   touchSize: 'small' | 'normal' | 'large';
   touchLeftHanded: boolean;
   format: MatchFormat;
+  tactics: TacticalPlan;
   /** One-time migration to full-sized matches by default; later format choices are retained. */
   fullMatchDefaultApplied: boolean;
   /** New players start on Easy; a returning player's choice is always kept. */
@@ -305,6 +307,7 @@ export const DEFAULT_SETTINGS: Settings = {
   touchSize: 'normal',
   touchLeftHanded: false,
   format: '11v11',
+  tactics: {...defaultTactics},
   fullMatchDefaultApplied: true,
   difficulty: 'easy',
   minutes: 4,
@@ -378,6 +381,7 @@ export function sanitizeSettings(stored: Record<string, unknown>): Partial<Setti
   const clean: Record<string, unknown> = {};
   for (const [key, fallback] of Object.entries(DEFAULT_SETTINGS) as Array<[string, unknown]>) {
     const value = stored[key];
+    if(key==='tactics'&&isRecord(value)){clean[key]=sanitizeTactics(value);continue;}
     if (value === undefined || typeof value !== typeof fallback) continue;
     const allowed = ALLOWED[key as keyof Settings];
     if (allowed && !allowed.includes(value as string)) continue;

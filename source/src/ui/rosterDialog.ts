@@ -14,11 +14,11 @@ function openDialog(title:string):{dialog:HTMLDialogElement;body:HTMLElement;clo
  const close=()=>{d.close();d.remove();};d.addEventListener('cancel',e=>{e.preventDefault();close();});
  d.showModal();return {dialog:d,body,close};
 }
-export function editLineup(team:TeamIdentity,format:MatchFormat,preferred:string[],save:(ids:string[])=>void):void{
+export function editLineup(team:TeamIdentity,format:MatchFormat,preferred:string[],save:(ids:string[])=>void,customRoles?:ReturnType<typeof rolesFor>):void{
  const r=rosterFor(team.short);if(!r)return;
  const {body,close}=openDialog('Alineación · '+team.name);
  body.append(text('p','Plantilla masculina · '+(r.season||'Última convocatoria disponible')+' · Media de participación y atributos estimados propios del juego (no son estadísticas de habilidad oficiales).'));
- const roles=rolesFor(format);let lineup=chooseLineup(r.players,roles,preferred);
+ const roles=customRoles??rolesFor(format);let lineup=chooseLineup(r.players,roles,preferred);
  const list=document.createElement('div');list.className='roster-list';body.append(list);
  const render=()=>{
   list.replaceChildren();const active=new Set(lineup.map(p=>p.id));

@@ -16,6 +16,8 @@ import { loadProgress, recordCupMilestone, recordMatch, recordTutorialCompleted,
 import { achievementById, type AchievementId } from './achievements';
 import { TeamIdentity } from '../sim/teams';
 import { rosterFor } from '../sim/rosters';
+import { defaultTactics,drills,tacticalFormation,type DrillType,type TacticalPlan } from '../sim/development';
+import { openTraining,openTacticalDialog,openIndividualStats } from '../ui/developmentDialog';
 import { loadManagement,type ManagementMode,type Ticket } from './management';
 import { openManagementDialog } from '../ui/managementDialog';
 import { editLineup, editSubstitutions } from '../ui/rosterDialog';
@@ -74,6 +76,29 @@ export class Game implements UIHost {
   private input!: InputManager;
   private ui: UI;
   private match: Match | null = null;
+  private drillMarker:THREE.Mesh|null=null;
+  private drillHud:HTMLElement|null=null;
+  private drillHudKey='';
+  get canEditTactics():boolean{return !this.onlineMatch&&(this.state==='menu'||this.mode==='match');}
+  openTactics():void{if(!this.canEditTactics)return;const format=this.state==='paused'&&this.match?this.match.options.format:this.settings.format;openTacticalDialog(format,this.settings.tactics,(value:TacticalPlan)=>{this.settings.tactics=value;saveSettings(this.settings);if(this.state==='paused'&&this.match)this.match.applyTactics(0,value);},this.state==='paused');}
+  openIndividual():void{if(this.match&&!this.attract)openIndividualStats(this.match.individual.rows(),[this.clubs[0].name,this.clubs[1].name]);}
+  openTraining():void{if(this.state==='menu')openTraining(type=>this.startDrill(type));}
+  private startDrill(type:DrillType|null):void{
+    if(!type){this.startMatch('practice');return;}
+    this.managementTicket=null;this.managementRecorded=false;this.launchTeams=null;this.cupMatch=null;
+    this.audio.unlock();this.applyVolumes();this.audio.startCrowd();
+    this.launch({mode:'practice',format:'5v5',difficulty:this.settings.difficulty,duration:9999,replays:false,autoSwitch:true,seed:1,drill:type});
+  }
+  private clearDrillUI():void{if(this.drillMarker){this.drillMarker.removeFromParent();this.drillMarker.geometry.dispose();(this.drillMarker.material as THREE.Material).dispose();this.drillMarker=null;}this.drillHud?.remove();this.drillHud=null;this.drillHudKey='';}
+  private updateDrillUI():void{
+    const d=this.match?.drill;if(!d)return;
+    if(!this.drillHud){this.drillHud=document.createElement('div');this.drillHud.className='drill-hud';this.drillHud.setAttribute('role','status');(document.getElementById('app')??document.body).append(this.drillHud);}
+    this.drillHud.hidden=this.state!=='playing';
+    const key=d.type+':'+d.progress+':'+d.attempts;
+    if(key!==this.drillHudKey){this.drillHudKey=key;this.drillHud.textContent=drills[d.type].name+' · '+d.progress+'/'+d.target+' · '+(d.done?'OBJETIVO COMPLETADO':drills[d.type].description);}
+    const gate=d.gatePosition;
+    if(gate){if(!this.drillMarker){this.drillMarker=new THREE.Mesh(new THREE.RingGeometry(1.45,1.9,32),new THREE.MeshBasicMaterial({color:0xffe235,side:THREE.DoubleSide,depthWrite:false}));this.drillMarker.rotation.x=-Math.PI/2;this.renderer.scene.add(this.drillMarker);}this.drillMarker.position.set(gate.x,.055,gate.z);this.drillMarker.visible=true;}else if(this.drillMarker)this.drillMarker.visible=false;
+  }
   readonly management=loadManagement();
   private managementTicket:Ticket|null=null;
   private managementRecorded=false;
@@ -93,7 +118,7 @@ export class Game implements UIHost {
     const code=side==='home'?this.settings.homeTeam:this.settings.awayTeam;
     const t=nationByCode(code);if(!t)return;
     const format=this.settings.format,key=code+':'+format;
-    editLineup(t,format,this.lineupChoices[key]??[],ids=>{this.lineupChoices[key]=ids;});
+    editLineup(t,format,this.lineupChoices[key]??[],ids=>{this.lineupChoices[key]=ids;},side==='home'?tacticalFormation(format,this.settings.tactics.formation).slots.map(x=>x.role):undefined);
   }
   get canEditSubstitutions():boolean{return this.mode==='match'&&!this.onlineMatch&&!!this.match?.options.rosters[0].length;}
   openSubstitutions():void{const m=this.match;if(!m||!this.canEditSubstitutions)return;editSubstitutions(m,0,this.clubs[0].name,(slot,incoming)=>m.requestSubstitution(0,slot,incoming));}
@@ -437,7 +462,7 @@ export class Game implements UIHost {
     const mt=attract?null:this.managementTicket;
     const rosters:MatchOptions['rosters']=mt?[this.management.squad(mt.mode),this.management.rival(mt.mode,mt.opponent)]:attract ? [[],[]] : [rosterFor(clubs[0].short)?.players??[],rosterFor(clubs[1].short)?.players??[]];
     const lineupIds:MatchOptions['lineupIds']=mt?[this.management.lineup(mt.mode,opts.format),[]]:this.onlineMatch||attract||opts.mode!=='match'?[[],[]]:[this.chosenLineup(clubs[0].short,opts.format),this.chosenLineup(clubs[1].short,opts.format)];
-    const m = new Match({ ...opts, rosters,lineupIds,teamNames: [clubs[0].name, clubs[1].name] });
+    const m = new Match({ ...opts, tactics:!attract&&!this.onlineMatch&&opts.mode==='match'?[this.settings.tactics,{...defaultTactics}]:undefined, rosters,lineupIds,teamNames: [clubs[0].name, clubs[1].name] });
     this.match = m;
     this.renderedRosterVersion=m.rosterVersion;
     const preset = { ...QUALITY[this.activeQuality] };
@@ -517,6 +542,7 @@ export class Game implements UIHost {
   }
 
   private disposeMatch(): void {
+    this.clearDrillUI();
     this.narrator.stop();this.extras?.update(false,false);this.extras?.setWeather('clear',false,false);
     this.ui.hideLineups();
     if (this.view) {
@@ -1710,6 +1736,7 @@ export class Game implements UIHost {
       if (live) this.input.touch.setDefending(!!m.world.controller && m.world.controller.team !== (online?.seat ?? 0));
     }
     if (!this.attract) this.updateHud(input);
+    if(m.drill)this.updateDrillUI();
     this.updatePlayerLabel(view, this.cam.cinematic?.kind === 'intro');
     this.ui.update(dt);
     this.diag.add('ui', P.now() - tp);

@@ -275,6 +275,7 @@ export class Match {
       ...opts,
     };
     const o = this.options;
+    o.tactics=o.tactics??[{...defaultTactics},{...defaultTactics}];
     this.drill=o.mode==='practice'&&o.drill?new Drill(o.drill):null;
     if (!o.rules) o.rules = rulesForFormat(o.format);
     const pitchFormat: MatchFormat = o.mode === 'penalties' ? '11v11' : o.format;
@@ -746,6 +747,8 @@ export class Match {
     this.events.emit('cut', {});
   }
 
+  applyTactics(team:TeamId,plan:TacticalPlan):void{if(this.options.mode!=='match')return;this.options.tactics[team]=plan;const brain=this.brains[team];brain.formation=tacticalFormation(this.options.format,plan.formation);brain.profile=tacticalProfile(AI_PROFILES[team===0&&!this.options.aiOnly&&!this.options.twoHumans?'medium':this.options.difficulty],plan);brain.resetMemory();}
+
   private resetDrillPosition():void{
     const d=this.drill,h=this.human,w=this.world;if(!d||!h)return;
     w.clearPossession();w.restrictTouchTo=null;w.secondTouchBan=null;this.lastRestart=null;this.restart=null;this.pendingPassTeam=null;this.individual.interrupt();d.interrupt();this.drillShotAt=-Infinity;
@@ -826,7 +829,7 @@ export class Match {
     const countdownApplies = this.rules.name === 'standard' && this.restart?.type === 'throwIn';
     const humanStalled =
       (this.phase === 'restart' || this.phase === 'kickoff') && this.phaseTime > HUMAN_RESTART_TIMEOUT && !(countdownApplies && this.phase === 'restart');
-    const humanForAI = humanStalled ? null : this.humanId;
+    const humanForAI = humanStalled&&this.drill?.type!=='freeKick' ? null : this.humanId;
     const practice = this.options.mode === 'practice';
     const tAi = SIM_PROFILE.enabled ? performance.now() : 0;
     for (const t of [0, 1] as TeamId[]) {
@@ -845,7 +848,7 @@ export class Match {
 
     // Human control.
     const h = this.human;
-    if (h && input && (!humanStalled || (this.options.twoHumans && this.restart?.team === 1))) {
+    if (h && input && (!humanStalled || this.drill?.type==='freeKick' || (this.options.twoHumans && this.restart?.team === 1))) {
       const canAct = this.phase === 'playing' || this.phase === 'restart' || this.phase === 'kickoff';
       if (canAct) {
         humanCommand(w, h, input, this.commands[h.id]);
@@ -1513,7 +1516,7 @@ export class Match {
     // "o.g."). The celebration is led by a player of the team that benefits: never by the own-goal scorer.
     const goalScorer = w.lastTouchId;
     if(goalScorer!==null)this.individual.goal(w.players[goalScorer],ownGoal);
-    if(team===0&&!ownGoal)this.drill?.goal();else this.drill?.interrupt();
+    if(team===0&&!ownGoal&&(!this.drill||this.drill.type!=='freeKick'||Number.isFinite(this.drillShotAt)))this.drill?.goal();else this.drill?.interrupt();
     let scorer = goalScorer;
     if (scorer !== null && w.players[scorer].team !== team) {
       const att = w.players.filter((p) => p.team === team && !p.isGK && !p.sentOff);

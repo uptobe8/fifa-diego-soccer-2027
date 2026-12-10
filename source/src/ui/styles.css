@@ -2885,3 +2885,5 @@ a:focus-visible {
  .menu nav.menu-nav>.management-menu{grid-column:2;align-items:stretch;gap:3px}
  .menu nav.menu-nav>.management-menu .btn{font-size:11px;padding:3px;white-space:normal;line-height:1.1}
 }
+
+.development-room label{display:grid;gap:4px}.tactic-field{position:relative;width:min(210px,100%);height:145px;margin:auto;background:linear-gradient(90deg,#2c6738 50%,#346f40 50%);border:1px solid #d5efdc;border-radius:4px}.tactic-field:before{content:'';position:absolute;top:50%;left:0;width:100%;border-top:1px solid #d5efdc}.tactic-field span{position:absolute;transform:translate(-50%,-50%);background:#d2fda3;color:#0a2618;font-weight:800;border-radius:50%;width:17px;height:17px;text-align:center;line-height:17px;font-size:10px}.individual-table{min-width:800px}.drill-hud{position:absolute;z-index:16;left:50%;top:max(45px,calc(env(safe-area-inset-top) + 35px));transform:translateX(-50%);background:#101b2ceb;color:#fff4af;padding:6px 9px;border-radius:7px;max-width:65%;font-size:12px;text-align:center;pointer-events:none}.drill-hud[hidden]{display:none!important}
