@@ -15,6 +15,12 @@ const fs=require('node:fs');
  const finish=async(ours,theirs)=>{await p.evaluate(([a,b])=>{const g=window.__game,m=g.match;g.cam.cinematic=null;m.score[0]=a;m.score[1]=b;m.endMatch();g.fullTimeTimer=.02;},[ours,theirs]);await p.locator('[data-action=managementContinue]').waitFor({state:'visible',timeout:30000});await p.locator('[data-action=managementContinue]').tap();await dialog.waitFor({state:'visible',timeout:30000});};
  try{
  await p.goto(url+'?management='+Date.now(),{waitUntil:'domcontentloaded',timeout:90000});await p.waitForFunction(()=>window.__game?.state==='menu',{},{timeout:180000});
+ const compact=await browser.newPage({viewport:{width:844,height:280},screen:{width:844,height:390},hasTouch:true,isMobile:true});
+ await compact.addInitScript(()=>{Object.defineProperty(document,'fullscreenEnabled',{get:()=>false});localStorage.setItem('floodlight-fc-settings-v1',JSON.stringify({quality:'low',tutorialSeen:true,controlsChosen:true,deviceProfileApplied:true,adaptiveQuality:false,dynamicResolution:false}));});
+ await compact.goto(url+'?compact='+Date.now(),{waitUntil:'domcontentloaded',timeout:90000});await compact.waitForFunction(()=>window.__game?.state==='menu',{},{timeout:180000});
+ await compact.waitForFunction(()=>window.__game?.menuFrameDirty===false,{},{timeout:20000});
+ const bounds=await compact.evaluate(()=>[...document.querySelectorAll('.menu nav button')].map(e=>{const r=e.getBoundingClientRect();return {text:e.textContent,top:r.top,bottom:r.bottom,left:r.left,right:r.right};}));
+ assert.ok(bounds.every(r=>r.top>=0&&r.bottom<=280&&r.left>=0&&r.right<=844),JSON.stringify(bounds));await compact.screenshot({path:'evidence/management-compact-menu.png'});await compact.close();console.log('MANAGEMENT_COMPACT_MENU_VERIFIED',bounds.length);
  await begin('career','CATM');
  await tap('Clasificación');assert.equal(await dialog.locator('tbody tr').count(),20);await tap('División 2');assert.equal(await dialog.locator('tbody tr').count(),6);
  await tap('Calendario');assert.equal(await dialog.locator('details').count(),10);await tap('División 1');assert.equal(await dialog.locator('details').count(),38);
