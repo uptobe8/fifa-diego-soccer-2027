@@ -1,0 +1,27 @@
+{
+  "id": "./",
+  "name": "FIFA Diego Soccer 2027",
+  "short_name": "FIFA Diego 2027",
+  "description": "Fútbol 3D en español",
+  "lang": "es",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "landscape",
+  "background_color": "#05091a",
+  "theme_color": "#05091a",
+  "icons": [
+    {
+      "src": "./pwa-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./pwa-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}
