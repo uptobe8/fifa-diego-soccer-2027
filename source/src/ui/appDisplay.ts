@@ -33,12 +33,14 @@ export function setupAppDisplay(): void {
     el.showModal();
   };
   const enter = async () => {
+    root.dataset.fullscreenState = 'requesting';
     try {
       if (d.fullscreenEnabled && root.requestFullscreen) await root.requestFullscreen();
       else if (d.webkitFullscreenEnabled && root.webkitRequestFullscreen) root.webkitRequestFullscreen();
-      else return false;
+      else { root.dataset.fullscreenState = 'unavailable'; return false; }
+      root.dataset.fullscreenState = 'granted';
       refresh(); return true;
-    } catch { refresh(); return false; }
+    } catch (error) { root.dataset.fullscreenState = 'denied'; console.warn('Fullscreen unavailable:', error); refresh(); return false; }
   };
   const exit = async () => {
     try {

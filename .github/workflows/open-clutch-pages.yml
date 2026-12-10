@@ -14,7 +14,7 @@ permissions:
   contents: read
 concurrency:
   group: fifa-diego-soccer-2027-pages
-  cancel-in-progress: false
+  cancel-in-progress: true
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -123,6 +123,7 @@ jobs:
           path: ${{ runner.temp }}/pages
   deploy:
     needs: build
+    timeout-minutes: 5
     runs-on: ubuntu-latest
     permissions:
       pages: write
