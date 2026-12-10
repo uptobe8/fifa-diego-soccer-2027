@@ -1,0 +1,130 @@
+name: Open Clutch XI — edición española
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/open-clutch-pages.yml'
+      - '.github/open-clutch/**'
+      - 'source/src/**'
+      - 'source/public/**'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: fifa-diego-soccer-2027-pages
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: chrisguindon/open-clutch-xi
+          ref: 9760ac92ff9298946f8520c92ea006dfa530d2e9
+          path: upstream
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Import original code and apply Spanish edition once
+        run: |
+          set -euo pipefail
+          if [ ! -f source/.spanish-edition ]; then
+            mkdir -p source
+            rsync -a --exclude=.git upstream/ source/
+            node .github/open-clutch/patch.mjs source
+            touch source/.spanish-edition
+          fi
+          rm -rf upstream
+      - name: Build original engine and Spanish edition
+        working-directory: source
+        run: |
+          npm ci
+          npm run build
+          test -s dist/index.html
+          grep -q 'lang="es"' dist/index.html
+          test "$(find dist/assets/club-badges -name '*.svg' | wc -l)" -eq 78
+      - name: Verify locally in Chromium before publishing
+        run: |
+          npm install --no-save playwright
+          npx playwright install --with-deps chromium
+          python3 -m http.server 8765 --directory source/dist > /tmp/openclutch-http.log 2>&1 &
+          node .github/open-clutch/verify.cjs http://127.0.0.1:8765/ local
+      - name: Publish same verified build at repository root
+        run: |
+          set -euo pipefail
+          cp source/LICENSE LICENSE
+          cp source/NOTICE.md NOTICE.md
+          rsync -a source/dist/ ./
+          touch .nojekyll
+          cat > README.md <<'EOF'
+          # FIFA Diego Soccer 2027 — Open Clutch XI
+          https://uptobe8.github.io/fifa-diego-soccer-2027/
+
+          Adaptación española de Open Clutch XI v0.1.1 de Christopher Guindon.
+          Original: https://github.com/chrisguindon/open-clutch-xi
+          Licencia EPL-2.0. Código fuente completo en source/. Avisos de terceros en NOTICE.md.
+          54 selecciones originales y 78 clubes adicionales con identidades gráficas genéricas y jugadores ficticios.
+          Proyecto independiente, no afiliado a FIFA ni EA.
+          EOF
+          git add -f source/.spanish-edition
+          git add source README.md LICENSE NOTICE.md .nojekyll
+          python3 - <<'PY'
+          import pathlib,subprocess
+          for p in pathlib.Path('source/dist').rglob('*'):
+              if p.is_file():
+                  subprocess.run(['git','add','-f','--',str(p.relative_to('source/dist'))],check=True)
+          PY
+          if ! git diff --cached --quiet; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git commit -m "Import Open Clutch XI source and build Spanish expanded edition"
+            git push origin HEAD:main
+          fi
+          mkdir -p "$RUNNER_TEMP/pages"
+          rsync -a source/dist/ "$RUNNER_TEMP/pages/"
+          cp LICENSE NOTICE.md "$RUNNER_TEMP/pages/"
+          touch "$RUNNER_TEMP/pages/.nojekyll"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: local-browser-evidence
+          path: evidence/
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: ${{ runner.temp }}/pages
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+      contents: read
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/configure-pages@v5
+      - id: deployment
+        uses: actions/deploy-pages@v4
+  verify:
+    needs: deploy
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: |
+          npm install --no-save playwright
+          npx playwright install --with-deps chromium
+      - run: node .github/open-clutch/verify.cjs https://uptobe8.github.io/fifa-diego-soccer-2027/ public
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: public-browser-evidence
+          path: evidence/
