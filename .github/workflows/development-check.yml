@@ -1,0 +1,21 @@
+name: Validar estadísticas tácticas y entrenamientos
+on:
+  push:
+    branches: [statistics-tactics-training]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - working-directory: source
+        run: |
+          npm ci
+          npx vitest run tests/development.test.ts
+          npm run build
