@@ -2851,3 +2851,11 @@ a:focus-visible {
 }
 /* [hidden] remains authoritative even when a screen has display:block. */
 #ui .screen[hidden] { display: none !important; }
+
+/* Static mobile menu background: preserve the existing composition without a live GPU scene. */
+.menu-backdrop { position:absolute; inset:0; width:100%; height:100%; object-fit:fill; pointer-events:none; }
+@media (any-pointer: coarse) {
+  #ui.menu-active .screen, #ui.menu-active .screen .panel { animation:none; }
+  #ui.menu-active .screen .btn, #ui.menu-active .team-tile, #ui.menu-active .side-card { transition:none; }
+  #ui.menu-active .screen .btn:hover { transform:none; }
+}

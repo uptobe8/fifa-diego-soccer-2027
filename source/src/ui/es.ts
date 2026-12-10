@@ -2164,14 +2164,42 @@ function translateUncached(t:string):string {
 export function localizeSpanish(root:HTMLElement):void{
  document.documentElement.lang='es';
  const attrs=['title','aria-label','placeholder','alt'];
+ const doneText=new WeakMap<Node,string>();
+ const doneAttrs=new WeakMap<Element,Map<string,string>>();
+ const excluded='script,style,code,pre,.tile-name,.tname,.logo .mark';
+ function textNode(node:Node):void{
+  const parent=node.parentElement;
+  if(!parent||parent.closest(excluded))return;
+  const before=node.nodeValue||'';
+  if(doneText.get(node)===before)return;
+  const after=translate(before);doneText.set(node,after);
+  if(before!==after)node.nodeValue=after;
+ }
+ function attribute(e:Element,a:string):void{
+  const v=e.getAttribute(a);
+  if(!v)return;
+  let previous=doneAttrs.get(e);
+  if(!previous){previous=new Map();doneAttrs.set(e,previous);}
+  if(previous.get(a)===v)return;
+  const next=translate(v);previous.set(a,next);
+  if(next!==v)e.setAttribute(a,next);
+ }
  function visit(node:Node):void{
-  if(node.nodeType===Node.TEXT_NODE){const parent=node.parentElement;if(!parent||parent.closest('script,style,code,pre,.tile-name,.tname,.logo .mark'))return;const before=node.nodeValue||'',after=translate(before);if(before!==after)node.nodeValue=after;return;}
+  if(node.nodeType===Node.TEXT_NODE){textNode(node);return;}
   if(node.nodeType!==Node.ELEMENT_NODE)return;
   const e=node as HTMLElement;
   if(e.matches('script,style,code,pre'))return;
-  for(const a of attrs){const v=e.getAttribute(a);if(v){const next=translate(v);if(next!==v)e.setAttribute(a,next);}}
+  for(const a of attrs)if(e.hasAttribute(a))attribute(e,a);
+  // A tree walker visits only text nodes and elements that actually carry translatable attributes.
   for(const child of Array.from(node.childNodes))visit(child);
  }
  visit(root);
- new MutationObserver(records=>{for(const r of records){if(r.type==='characterData'||r.type==='attributes')visit(r.target);else for(const n of Array.from(r.addedNodes))visit(n);}}).observe(root,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:attrs});
+ new MutationObserver(records=>{
+  for(const r of records){
+   if(!r.target.isConnected)continue;
+   if(r.type==='characterData'){textNode(r.target);continue;}
+   if(r.type==='attributes'){if(r.attributeName)attribute(r.target as Element,r.attributeName);continue;}
+   for(const n of Array.from(r.addedNodes))if(n.isConnected)visit(n);
+  }
+ }).observe(root,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:attrs});
 }

@@ -253,14 +253,18 @@ export class Game implements UIHost {
       this.ui.showError(err instanceof Error ? err.message : String(err));
       return;
     }
-    window.addEventListener('resize', () => this.onResize());
     let viewportFrame = 0;
     const viewportResize = () => {
       if (viewportFrame) return;
       viewportFrame = requestAnimationFrame(() => {
         viewportFrame = 0;
         const height = Math.round(window.visualViewport?.height || window.innerHeight);
-        if (height > 0) document.documentElement.style.setProperty('--app-viewport-height', height + 'px');
+        if (height > 0) {
+          const value = height + 'px';
+          if (document.documentElement.style.getPropertyValue('--app-viewport-height') !== value) {
+            document.documentElement.style.setProperty('--app-viewport-height', value);
+          }
+        }
         this.onResize();
       });
     };
@@ -322,11 +326,19 @@ export class Game implements UIHost {
     return matchMedia('(pointer: coarse)').matches && Math.min(screen.width, screen.height) < 600;
   }
 
+  private lastViewportWidth = 0;
+  private lastViewportHeight = 0;
   private onResize(): void {
+    const w = this.container.clientWidth, h = this.container.clientHeight;
+    const mobile = this.phoneBroadcast();
+    if (w === this.lastViewportWidth && h === this.lastViewportHeight && mobile === this.cam.mobileBroadcast) return;
+    this.lastViewportWidth = w;
+    this.lastViewportHeight = h;
     this.adaptive?.interrupt();
     this.renderer.resize();
     this.cam.setAspect(this.aspect());
-    this.cam.mobileBroadcast = this.phoneBroadcast();
+    this.cam.mobileBroadcast = mobile;
+    this.menuFrameDirty = true;
   }
 
   // ---------------------------------------------------------------------------
@@ -335,6 +347,11 @@ export class Game implements UIHost {
 
   private buildMatch(opts: MatchOptions, clubs: [TeamIdentity, TeamIdentity], attract: boolean): void {
     this.disposeMatch();
+    this.menuFrameDirty = true;
+    if (this.menuGraphicsPending) {
+      this.menuGraphicsPending = false;
+      this.resetAdaptive(true);
+    }
     this.labelName = null;
     this.labelChangedAt = -Infinity;
     this.attract = attract;
@@ -695,10 +712,13 @@ export class Game implements UIHost {
     ) {
       if (!this.bench?.running) {
         saveSettings(s);
-        this.resetAdaptive(true);
+        // Keep mobile menu interactions synchronous and cheap; apply the selected preset
+        // before constructing the next match, rather than rebuilding the background scene.
+        if (this.state === 'menu' && this.touchMenuDevice()) this.menuGraphicsPending = true;
+        else this.resetAdaptive(true);
       }
     }
-    if (changed === 'timeOfDay') this.rebuildViewForQuality();
+    if (changed === 'timeOfDay' && !(this.state === 'menu' && this.touchMenuDevice())) this.rebuildViewForQuality();
     if (changed === 'camera' || changed === 'all') this.cam.mode = s.camera;
     if (changed === 'touchSize' || changed === 'touchLeftHanded' || changed === 'all') this.input.touch?.setPrefs(s.touchSize, s.touchLeftHanded);
     // Choosing touch shows the on-screen controls even on a hybrid laptop / tablet with a keyboard.
@@ -722,6 +742,7 @@ export class Game implements UIHost {
 
   /** Quality/time-of-day changes need the scene rebuilt (crowd density, shadows, lighting). */
   private rebuildViewForQuality(): void {
+    this.menuFrameDirty = true;
     const m = this.match;
     if (!m || !this.view) return;
     this.renderer.scene.remove(this.view.root);
@@ -1216,6 +1237,44 @@ export class Game implements UIHost {
     return frameIntervalFor(this.refreshDt, this.benchFrameRate ?? this.settings.frameRate, this.autoStep);
   }
 
+  // A phone has no need to run an AI match, animations, shadow maps and post-processing
+  // behind its menus. Keep a single stadium frame while leaving UI input and audio live.
+  private menuFrameDirty = true;
+  private menuGraphicsPending = false;
+  private menuPollMs = 0;
+  private menuBackdrop: HTMLCanvasElement | null = null;
+  private touchMenuDevice(): boolean {
+    return TouchControls.isTouchDevice();
+  }
+  private mobileMenuIdle(): boolean {
+    return this.touchMenuDevice() && !this.bench?.running && !this.cpuCheckRunning &&
+      (this.state === 'menu' || this.state === 'paused' || this.state === 'fulltime');
+  }
+  private captureMenuBackdrop(): void {
+    // A 2D copy keeps the approved stadium visible even if Safari discards the WebGL
+    // drawing buffer while the page is idle or is composited as an installed app.
+    const source = this.renderer.canvas;
+    const backdrop = this.menuBackdrop ?? document.createElement('canvas');
+    const scale = Math.min(1, 960 / Math.max(1, source.width), 540 / Math.max(1, source.height));
+    backdrop.width = Math.max(1, Math.round(source.width * scale));
+    backdrop.height = Math.max(1, Math.round(source.height * scale));
+    const ctx = backdrop.getContext('2d', { alpha: false });
+    if (!ctx) return;
+    ctx.drawImage(source, 0, 0, backdrop.width, backdrop.height);
+    if (!this.menuBackdrop) {
+      backdrop.className = 'menu-backdrop';
+      backdrop.setAttribute('aria-hidden', 'true');
+      this.container.appendChild(backdrop);
+      this.menuBackdrop = backdrop;
+    }
+    backdrop.hidden = false;
+    source.style.visibility = 'hidden';
+  }
+  private releaseMenuBackdrop(): void {
+    if (!this.menuBackdrop || this.menuBackdrop.hidden) return;
+    this.menuBackdrop.hidden = true;
+    this.renderer.canvas.style.visibility = '';
+  }
   private loop = (t: number): void => {
     requestAnimationFrame(this.loop);
     // Display refresh estimate from rAF intervals. Only intervals after a cheap callback count: after a
@@ -1235,6 +1294,26 @@ export class Game implements UIHost {
         estimateRefresh(sorted, n, this.refresh, this.refresh);
       }
     }
+    // Menu rendering must not compete with native touch scrolling. Poll controllers and
+    // update sound independently at 30 Hz, with no simulation, WebGL or HUD rendering.
+    if (this.mobileMenuIdle() && !this.menuFrameDirty) {
+      this.sinceRender = 0;
+      if (t - this.menuPollMs >= 1000 / 30) {
+        const idleDt = Math.min(0.1, Math.max(0, (t - this.menuPollMs) / 1000));
+        this.menuPollMs = t;
+        const axes = this.cam.groundAxes();
+        const input = this.input.poll(axes.fwd, axes.right);
+        consumeEdges(input);
+        this.audio.update(idleDt);
+        this.ui.update(idleDt);
+      }
+      return;
+    }
+    const staticMenu = this.mobileMenuIdle();
+    if (!staticMenu) {
+      this.releaseMenuBackdrop();
+      this.menuFrameDirty = true;
+    }
     // Frame-rate limiter: skip whole vsyncs so frames stay evenly paced (e.g. 72 fps on 144 Hz).
     this.sinceRender += raw;
     if (this.sinceRender + this.refreshDt * 0.5 < this.targetFrameDt()) return;
@@ -1248,6 +1327,11 @@ export class Game implements UIHost {
     this.time += dt;
     try {
       this.frame(dt);
+      if (staticMenu && this.mobileMenuIdle()) {
+        this.captureMenuBackdrop();
+        this.menuFrameDirty = false;
+        this.menuPollMs = t;
+      }
     } catch (err) {
       console.error(err);
     }
@@ -1508,7 +1592,7 @@ export class Game implements UIHost {
         this.ui.showFullTime(this.clubs, [m.score[0], m.score[1]], m.winner, m.stats, this.mode, goals, m.options.difficulty, unlocked, cup);
       }
     }
-    this.trackPerformance(this.rawFrameDt);
+    if (!this.mobileMenuIdle()) this.trackPerformance(this.rawFrameDt);
   }
 
   private aimRay = new THREE.Raycaster();
@@ -1644,6 +1728,7 @@ export class Game implements UIHost {
 
   /** Push the controller's state to the renderer. Never restarts the match (a preset change rebuilds the view only). */
   private applyAdaptiveState(force = false): void {
+    this.menuFrameDirty = true;
     const a = this.adaptive;
     if (!a) return;
     const lvl = LADDER[a.state.level];

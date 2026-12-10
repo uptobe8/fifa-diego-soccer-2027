@@ -16,6 +16,19 @@ const fs=require('node:fs');
   assert.equal(await p.locator('html').getAttribute('lang'),'es');
   assert.match(await setup.innerText(),/Equipos y opciones/);
   assert.equal(await p.evaluate(()=>window.__game.settings.format),'11v11','Legacy default 5v5 must migrate to 11v11');
+  // Count actual GPU submissions and simulation steps while interacting with the mobile menus.
+  await p.waitForFunction(()=>window.__game?.menuFrameDirty===false,{},{timeout:20000});
+  const baseline=await p.evaluate(()=>{
+    const game=window.__game, renderer=game.renderer;
+    const original=renderer.render.bind(renderer);
+    window.__menuRenderCount=0;
+    renderer.render=(...args)=>{window.__menuRenderCount++;return original(...args);};
+    return {steps:game.stepCount,background:!!game.menuBackdrop&&!game.menuBackdrop.hidden};
+  });
+  assert.equal(baseline.background,true);
+  await p.waitForTimeout(500);
+  assert.equal(await p.evaluate(()=>window.__menuRenderCount),0,'Mobile menus must not render 3D continuously');
+  assert.equal(await p.evaluate(()=>window.__game.stepCount),baseline.steps,'Mobile menus must not simulate an AI match');
   const play=p.locator('.menu [data-action=play]').filter({visible:true});
   // The format subtitle is intentionally hidden by the compact landscape CSS; check its content
   // separately from the visible button, and verify the actual 22-player match below.
@@ -65,6 +78,8 @@ const fs=require('node:fs');
   await p.screenshot({path:'evidence/'+label+'-02-teams.png',timeout:90000});
   await p.locator('.team-tile[data-code=CATM]').click();
   await p.locator('.team-tile[data-code=CRMA]').click();
+  assert.equal(await p.evaluate(()=>window.__menuRenderCount),0,'Team selection and graphics/audio tabs must not trigger background 3D work');
+  console.log('MENU_BACKGROUND_IDLE',JSON.stringify({renderCalls:await p.evaluate(()=>window.__menuRenderCount),simulatedSteps:await p.evaluate(()=>window.__game.stepCount)-baseline.steps}));
   assert.equal(await p.locator('[data-action=opt][data-v="11v11"]').filter({visible:true}).first().evaluate(e=>e.classList.contains('on')),true);
   // Start directly, without selecting a match format.
   await p.locator('.setup [data-action=back]').filter({visible:true}).click();
@@ -77,6 +92,8 @@ const fs=require('node:fs');
   console.log('AUTO_FULLSCREEN_VERIFIED',JSON.stringify(displayState));
   await p.waitForFunction(()=>window.__game?.characters&&window.__game?.surface,{},{timeout:120000});
   const result=await p.evaluate(()=>({state:window.__game.state,characters:!!window.__game.characters,surface:!!window.__game.surface,teams:window.__game.clubs.map(c=>c.short),format:window.__game.match.options.format,players:window.__game.match.world.players.length,homePlayers:window.__game.match.world.players.filter(p=>p.team===0).length,awayPlayers:window.__game.match.world.players.filter(p=>p.team===1).length}));
+  assert.ok(await p.evaluate(()=>window.__menuRenderCount)>0,'3D renderer must resume for the actual match');
+  assert.equal(await p.evaluate(()=>window.__game.menuBackdrop.hidden),true);
   assert.equal(result.format,'11v11');assert.equal(result.players,22);assert.equal(result.homePlayers,11);assert.equal(result.awayPlayers,11);assert.deepEqual(result.teams,['CATM','CRMA']);
   await p.waitForFunction(()=>window.__game?.cam?.mode==='broadcast'&&!window.__game.cam.cinematic,{},{timeout:120000});
   await p.waitForTimeout(1800);
