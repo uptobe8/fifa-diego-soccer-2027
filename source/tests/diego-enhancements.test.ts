@@ -8,7 +8,7 @@ import { ReplayDirector } from '../src/game/replay';
 import { summariseMatch,recordMatch,emptyProgress } from '../src/game/progress';
 describe('Diego Cup additions',()=>{
  it('exposes stable differentiated attributes for real roster players',()=>{
-  const m=new Match({mode:'match',format:'11v11',rosters:[REAL_ROSTERS.CATM.players,REAL_ROSTERS.CRMA.players]});
+  const m=new Match({mode:'match',format:'11v11',difficulty:'medium',duration:300,rosters:[REAL_ROSTERS.CATM.players,REAL_ROSTERS.CRMA.players]});
   const p=m.world.players.filter(x=>x.rosterId);
   expect(p.length).toBe(22);
   const a=p.map(x=>(x as any).attributes);
@@ -20,7 +20,7 @@ describe('Diego Cup additions',()=>{
   expect((p as any).attributes.pace).toBe(75);
  });
  it('allows explicit celebration only for the scoring side',()=>{
-  const m=new Match({mode:'match',format:'11v11'});m.phase='goal';m.lastGoalTeam=0;m.lastScorer=1;
+  const m=new Match({mode:'match',format:'11v11',difficulty:'medium',duration:300});m.phase='goal';m.lastGoalTeam=0;m.lastScorer=1;
   m.celebration={style:'armsUp',intensity:'normal',duration:2};
   expect((m as any).selectCelebration?.(1,'fistPump')).toBe(false);
   expect((m as any).selectCelebration?.(0,'fistPump')).toBe(true);
@@ -39,7 +39,7 @@ describe('Diego Cup additions',()=>{
   expect(y.index).toBeLessThan(x.index);
  });
  it('records an online visitor victory from their own perspective',()=>{
-  const m=new Match({mode:'match',format:'11v11'});m.score[0]=1;m.score[1]=3;
+  const m=new Match({mode:'match',format:'11v11',difficulty:'medium',duration:300});m.score[0]=1;m.score[1]=3;
   const s=summariseMatch(m,{id:'online-test',team:'CRMA',opponent:'CATM',finishedAt:new Date(0),seat:1,online:true} as any);
   expect([s.goalsFor,s.goalsAgainst,s.winner]).toEqual([3,1,0]);
   const r=recordMatch(emptyProgress(),s);expect(r.progress.stats.won).toBe(1);expect(r.progress.history[0].team).toBe('CRMA');

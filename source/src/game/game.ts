@@ -608,6 +608,7 @@ export class Game implements UIHost {
     this.ui.hideLineups();
     if (this.state !== 'playing') return;
     this.state = 'paused';
+    this.narrator.stop();this.extras?.update(false,false);this.extras?.setWeather('clear',false,false);
     if(this.onlineMatch && this.online?.seat===0)this.online.send({type:'pause',paused:true});
     if(this.onlineMatch && this.online?.seat===1)this.online.send({type:'input',input:emptyInput()});
     this.input.gameplayActive = false;
@@ -1276,7 +1277,7 @@ export class Game implements UIHost {
       return;
     }
     this.replay = new ReplayDirector(frames, REPLAY_RATE);
-    this.replaySpeedIndex=1;this.replayView=0;
+    this.replaySpeedIndex=1;this.replayView=0;this.extras?.resetReplay();
     this.narrator.speak('Veamos la repetición de la jugada.',this.settings,true);
     // The replay shows the build-up: live-celebration confetti/fireworks must not hang over it.
     this.view?.celebration.clear();
