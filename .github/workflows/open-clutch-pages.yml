@@ -45,7 +45,7 @@ jobs:
         working-directory: source
         run: |
           npm ci
-          node --input-type=module -e "import sharp from 'sharp'; for (const n of [192,512]) await sharp('public/favicon.svg').resize(n,n).png().toFile('public/pwa-'+n+'.png');"
+          node --input-type=module -e "import sharp from 'sharp'; for (const n of [192,512]) await sharp('public/favicon.svg').resize(n,n).png().toFile('public/pwa-'+n+'.png'); await sharp('public/favicon.svg').resize(180,180).png().toFile('public/apple-touch-icon.png');"
           npm run build
           test -s dist/manifest.webmanifest
           test -s dist/pwa-192.png
@@ -86,7 +86,7 @@ jobs:
           rsync -a source/dist/ ./
           touch .nojekyll
           cat > README.md <<'EOF'
-          # FIFA Diego Soccer 2027 — Open Clutch XI
+          # Diego FIFA Cup — edición personalizada de Open Clutch XI
           https://uptobe8.github.io/fifa-diego-soccer-2027/
 
           Adaptación española de Open Clutch XI v0.1.1 de Christopher Guindon.
@@ -136,7 +136,8 @@ jobs:
       - id: deployment
         uses: actions/deploy-pages@v4
   verify:
-    needs: deploy
+    needs: [build, deploy]
+    if: always() && needs.build.result == 'success'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:

@@ -8,10 +8,10 @@ type VendorElement = HTMLElement & { webkitRequestFullscreen?: () => void };
 export function setupAppDisplay(): void {
   const d = document as VendorDocument;
   const root = document.documentElement as VendorElement;
-  const standalone = () => matchMedia('(display-mode: standalone)').matches || (navigator as Navigator & { standalone?: boolean }).standalone === true;
+  const standalone = () => matchMedia('(display-mode: standalone)').matches || matchMedia('(display-mode: fullscreen)').matches && !full() || (navigator as Navigator & { standalone?: boolean }).standalone === true;
   const full = () => !!(d.fullscreenElement || d.webkitFullscreenElement);
   const supported = () => !!((d.fullscreenEnabled && root.requestFullscreen) || (d.webkitFullscreenEnabled && root.webkitRequestFullscreen));
-  const iphone = () => /iPhone|iPod/.test(navigator.userAgent);
+  const mobile = () => matchMedia('(any-pointer: coarse)').matches || navigator.maxTouchPoints > 0;
   let autoAttempted = false;
   let dialog: HTMLDialogElement | null = null;
   const refresh = () => {
@@ -25,8 +25,8 @@ export function setupAppDisplay(): void {
     dialog = document.createElement('dialog');
     dialog.className = 'app-install-dialog';
     dialog.innerHTML = standalone()
-      ? '<h2>Modo aplicación</h2><p>Ya estás jugando sin las barras de Safari. Para minimizar el juego, utiliza el gesto de inicio del iPhone o el selector de aplicaciones.</p><form method="dialog"><button class="btn primary">Cerrar</button></form>'
-      : '<h2>Jugar a pantalla completa</h2><p>En iPhone, Safari no permite ocultar sus barras por código. Instala el juego una sola vez:</p><ol><li>Pulsa Compartir en Safari.</li><li>Elige Añadir a pantalla de inicio y activa Abrir como app web si aparece.</li><li>Abre el icono FIFA Diego 2027: el juego arrancará sin las barras del navegador.</li></ol><form method="dialog"><button class="btn primary">'+(afterClose?'Continuar en el navegador':'Cerrar')+'</button></form>';
+      ? '<h2>Modo aplicación</h2><p>Ya estás jugando en modo aplicación, sin las barras de navegación. Para minimizarlo, utiliza el gesto de inicio o el selector de aplicaciones de tu dispositivo.</p><form method="dialog"><button class="btn primary">Cerrar</button></form>'
+      : '<h2>Jugar a pantalla completa</h2><p>Si tu navegador no permite la pantalla completa de páginas web, puedes instalar el juego como aplicación:</p><ol><li>En iPhone, abre Compartir. En otros dispositivos, abre el menú del navegador.</li><li>Elige Añadir a pantalla de inicio o Instalar aplicación. Activa Abrir como app web si aparece.</li><li>Abre el icono Diego FIFA Cup para jugar en modo aplicación.</li></ol><form method="dialog"><button class="btn primary">'+(afterClose?'Continuar en el navegador':'Cerrar')+'</button></form>';
     const el = dialog;
     document.body.append(el);
     el.addEventListener('close', () => { el.remove(); dialog=null; afterClose?.(); }, { once: true });
@@ -64,8 +64,8 @@ export function setupAppDisplay(): void {
     const action = button.dataset.action;
     if (!event.isTrusted || autoAttempted || standalone() || full() || !action || !['play','practice','penalties','tutorial','cupPlay'].includes(action)) return;
     autoAttempted=true;
-    if (supported()) { void enter(); return; }
-    if (iphone()) {
+    if (supported()) { void enter().then(ok=>{if(!ok && mobile()) showGuide();}); return; }
+    if (mobile()) {
       // Offer the only actual fullscreen path once, before a match begins.
       event.preventDefault(); event.stopImmediatePropagation();
       showGuide(()=>{if(button.isConnected)button.click();});

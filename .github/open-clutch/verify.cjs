@@ -24,8 +24,10 @@ const fs=require('node:fs');
   const manifestUrl=await p.locator('link[rel=manifest]').getAttribute('href');
   assert.ok(manifestUrl);
   const manifest=await (await p.request.get(new URL(manifestUrl,p.url()).href)).json();
-  assert.equal(manifest.display,'standalone');assert.equal(manifest.orientation,'landscape');
+  assert.equal(manifest.name,'Diego FIFA Cup');assert.equal(manifest.display,'standalone');assert.equal(manifest.orientation,'landscape');
   for(const icon of manifest.icons){assert.equal((await p.request.get(new URL(icon.src,p.url()).href)).status(),200);}
+  assert.equal(await p.locator('.menu h1').getAttribute('aria-label'),'Diego FIFA Cup');
+  assert.match(await p.title(),/Diego FIFA Cup/);
   const layout=await p.evaluate(()=>{
    const menu=document.querySelector('.menu'),nav=menu.querySelector('nav'),app=document.querySelector('#app');
    const a=app.getBoundingClientRect(),n=nav.getBoundingClientRect();

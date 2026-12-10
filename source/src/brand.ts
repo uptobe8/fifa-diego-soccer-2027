@@ -23,26 +23,26 @@
  */
 export const BRAND = {
   /** The canonical display name. */
-  name: 'Open Clutch XI',
+  name: 'Diego FIFA Cup',
   /**
    * The logo's two lines, for layouts that need a shorter arrangement: the name is split, never changed.
-   * The second line is the emphasised "XI" (football's starting eleven).
+   * The second line is the emphasised tournament name.
    */
-  logoLines: ['Open Clutch', 'XI'] as const,
+  logoLines: ['Diego FIFA', 'Cup'] as const,
   /** Short line under the logo. */
-  tagline: 'Fútbol 3D gratuito en tu navegador',
+  tagline: 'El fútbol de Diego · Tu equipo, tu copa',
   /** One-sentence description for metadata and link previews. */
   description: 'Fútbol 3D de código abierto. Selecciones y clubes, competiciones y entrenamiento. Sin descargas ni registro.',
   maintainer: 'Christopher Guindon',
   maintainerUrl: 'https://www.chrisguindon.com/about/',
   contact: 'info@chrisguindon.com',
   /** Prefix for files the game lets players download (exports, diagnostics). Lowercase, no spaces. */
-  filePrefix: 'open-clutch-xi',
+  filePrefix: 'diego-fifa-cup',
   /**
    * Name of the game's fictional international tournament. Never the name of a real competition.
    * See docs/gameplay/tournament.md.
    */
-  tournamentName: 'Copa XI',
+  tournamentName: 'Copa Diego',
   /** Text on the stadium's advertising boards. */
-  boardText: 'OPEN CLUTCH XI',
+  boardText: 'DIEGO FIFA CUP',
 } as const;

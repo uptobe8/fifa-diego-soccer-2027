@@ -303,7 +303,7 @@ export class UI {
         </div>
       </nav>
       <div class="footer"><button type="button" class="btn small app-display" data-app-display>Instalar / pantalla completa</button><span class="pill">${pad ? 'Controller: ' + escapeHtml(pad.slice(0, 40)) : 'Keyboard · controller · touch'}</span><span class="spacer"></span>
-        <span class="byline">${escapeHtml(BRAND.name)} — by <a href="${BRAND.maintainerUrl}" target="_blank" rel="noopener noreferrer">${escapeHtml(BRAND.maintainer)}</a>${sourceLink(' · ')}</span></div>
+        <span class="byline">${escapeHtml(BRAND.name)} · Basado en <a href="${BRAND.maintainerUrl}" target="_blank" rel="noopener noreferrer">${escapeHtml(BRAND.maintainer)}</a>${sourceLink(' · ')}</span></div>
     </div>`),
     );
     this.hide();
@@ -436,7 +436,7 @@ export class UI {
       <div class="about-grid">
         <div class="portrait">${picture}</div>
         <div>
-          <p>${escapeHtml(BRAND.name)} started as a weekend experiment in AI-assisted software development: my nephews were visiting, they love football games, so we set out to build our own — in the browser, free for anyone to play. The name grew from one of my nephews\u2019 ideas: <em>open</em> for open source, <em>clutch</em> for the big moments, and <em>XI</em> for football\u2019s starting eleven.</p>
+          <p>Diego FIFA Cup es una edición personalizada para Diego, basada en el juego de fútbol 3D de código abierto Open Clutch XI de Christopher Guindon. Conserva el motor original y añade una adaptación al español, clubes, mejoras de cámara y controles para móvil.</p>
           <p>Most of its code was written with AI assistance and reviewed by a person, so you may well find bugs or odd choices: they're an invitation to explore, report and improve.</p>
           <p class="byline-big">Created by <a href="${escapeHtml(BRAND.maintainerUrl)}" target="_blank" rel="noopener noreferrer">${escapeHtml(BRAND.maintainer)}</a>${sourceLink(' · ')}</p>
         </div>
