@@ -115,12 +115,28 @@ const fs=require('node:fs');
   });
   await q.goto(url+'?verify-fallback='+Date.now(),{waitUntil:'domcontentloaded',timeout:90000});
   await q.waitForFunction(()=>window.__game?.state==='menu',{},{timeout:180000});
-  await q.locator('.menu [data-action=setup]').filter({visible:true}).tap();
+  await q.locator('.menu [data-action=setup]').filter({visible:true}).last().tap();
   const sc=q.locator('.setup:not([hidden])');
   const grid=sc.locator('.ts-grid');
-  await grid.hover();await q.mouse.wheel(0,420);
+  // Real touch dispatch in Chromium, not assigning scrollTop or moving the mouse wheel.
+  const cdp=await q.context().newCDPSession(q);
+  const swipe=async(x,y,dy)=>{
+    await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x,y,id:1}]});
+    for(let i=1;i<=12;i++){
+      await cdp.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x,y:y+dy*i/12,id:1}]});
+      await q.waitForTimeout(20);
+    }
+    await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+    await q.waitForTimeout(300);
+  };
+  await grid.scrollIntoViewIfNeeded();
+  const gb=await grid.boundingBox();
+  const gx=Math.round(gb.x+gb.width/2), gy=Math.round(Math.min(265,gb.y+gb.height-8));
+  await swipe(gx,gy,-Math.min(70,gy-12));
   await q.waitForFunction(()=>document.querySelector('.setup:not([hidden]) .ts-grid').scrollTop>0,{},{timeout:10000});
-  await sc.locator('.ts-options').hover();await q.mouse.wheel(0,1600);
+  // Reset the outer position for a swipe that starts outside the inner catalogue.
+  await sc.evaluate(e=>{e.scrollTop=0;});
+  await swipe(30,245,-165);
   await q.waitForFunction(()=>document.querySelector('.setup:not([hidden])').scrollTop>0,{},{timeout:10000});
   await sc.locator('[data-action=back]').tap();
   console.log('STANDALONE_MENU_SCROLL_VERIFIED');
