@@ -30,6 +30,52 @@ export class AudioEngine {
   /** Synthesised murmur oscillators (stopped once the recorded ambience is playing — saves audio-thread CPU). */
   private murmur: OscillatorNode[] = [];
   private ctx: AudioContext | null = null;
+  private nativeCrowd: HTMLAudioElement | null = null;
+  private nativeRequested = false;
+
+  /** Native mobile playback is independent of Web Audio's ambient/silent-mode category. */
+  enableMobilePlayback(base: string): void {
+    if (typeof navigator !== 'undefined') {
+      try {
+        const session = (navigator as Navigator & { audioSession?: { type: string } }).audioSession;
+        if (session && session.type !== 'playback') session.type = 'playback';
+      } catch { /* not implemented by this browser */ }
+    }
+    if (!this.nativeCrowd && typeof Audio !== 'undefined') {
+      const media = new Audio(base + 'ambience.mp3');
+      media.loop = true;
+      media.preload = 'auto';
+      media.setAttribute('playsinline', '');
+      media.setAttribute('webkit-playsinline', '');
+      this.nativeCrowd = media;
+      this.applyNativeVolume();
+      media.addEventListener('pause', () => { this.nativeRequested = false; });
+      media.addEventListener('error', () => { this.nativeRequested = false; });
+    }
+    this.resumeNative();
+  }
+
+  private applyNativeVolume(): void {
+    const m = this.nativeCrowd;
+    if (!m) return;
+    const gain = Math.max(0, Math.min(1, this.volumes.master * this.volumes.crowd * (0.65 + this.intensity * 0.35)));
+    m.muted = gain === 0;
+    try { m.volume = gain; } catch { /* iOS may reserve volume for hardware controls */ }
+  }
+
+  private resumeNative(): void {
+    const m = this.nativeCrowd;
+    if (!m || !m.paused || this.nativeRequested || (typeof document !== 'undefined' && document.hidden)) return;
+    this.nativeRequested = true;
+    try {
+      void m.play().then(() => { this.nativeRequested = false; }, () => { this.nativeRequested = false; });
+    } catch { this.nativeRequested = false; }
+  }
+
+  get nativeCrowdPlaying(): boolean {
+    const m = this.nativeCrowd;
+    return !!m && !m.paused && !m.ended && m.readyState >= 2 && !m.error;
+  }
   private master!: GainNode;
   private sfx!: GainNode;
   private crowdBus!: GainNode;
@@ -165,6 +211,7 @@ export class AudioEngine {
   setVolumes(master: number, sfx: number, crowd: number): void {
     this.volumes = { master, sfx, crowd };
     this.applyVolumes();
+    this.applyNativeVolume();
   }
 
   private applyVolumes(): void {
@@ -176,10 +223,13 @@ export class AudioEngine {
   }
 
   suspend(): void {
+    this.nativeCrowd?.pause();
+    this.nativeRequested = false;
     if (this.ctx?.state === 'running') void this.ctx.suspend().catch(() => {});
   }
 
   resume(): void {
+    this.resumeNative();
     const ctx = this.ctx;
     if (!ctx || ctx.state === 'running' || ctx.state === 'closed') return;
     // Retry on later gestures if still suspended or interrupted.
@@ -278,14 +328,16 @@ export class AudioEngine {
     const t = ctx.currentTime;
     const wobble = 0.9 + Math.sin(t * 0.7) * 0.06 + Math.sin(t * 1.9) * 0.04;
     // With the recorded bed playing, the synthetic noise drops to a thin "size of the stadium" layer.
-    const synth = this.ambGain ? 0.3 : 1;
+    // Do not play two stadium loops at once. Keep the Web Audio fallback if native media is blocked.
+    const native = this.nativeCrowdPlaying;
+    const synth = native ? 0 : this.ambGain ? 0.3 : 1;
     this.crowdGain.gain.setTargetAtTime((0.28 + this.intensity * 0.75) * wobble * synth, t, 0.2);
     if (this.ambGain && this.ambFilter) {
-      this.ambGain.gain.setTargetAtTime(0.75 + this.intensity * 0.9, t, 0.4);
+      this.ambGain.gain.setTargetAtTime(native ? 0 : 0.75 + this.intensity * 0.9, t, 0.4);
       this.ambFilter.frequency.setTargetAtTime(1800 + this.intensity * 9000, t, 0.4);
     }
     this.crowdFilter.frequency.setTargetAtTime(500 + this.intensity * 900, t, 0.3);
-    this.chantGain.gain.setTargetAtTime(0.05 + this.intensity * 0.12, t, 0.5);
+    this.chantGain.gain.setTargetAtTime(native ? 0 : 0.05 + this.intensity * 0.12, t, 0.5);
     // Occasional rhythmic chant swell.
     this.chantTimer -= dt;
     if (this.chantTimer <= 0) {

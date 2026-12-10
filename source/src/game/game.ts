@@ -148,6 +148,11 @@ export class Game implements UIHost {
       if (!event.isTrusted || document.hidden) return;
       if (event.type === 'pointerdown' && (event as PointerEvent).pointerType !== 'mouse') return;
       const first = !this.audio.ready;
+      this.applyVolumes();
+      // Start actual HTML media during a trusted mobile gesture, before fullscreen.
+      if (navigator.maxTouchPoints > 0 || matchMedia('(any-pointer: coarse)').matches) {
+        this.audio.enableMobilePlayback(import.meta.env.BASE_URL + 'assets/audio/');
+      }
       this.audio.unlock();
       void this.audio.loadSamples(import.meta.env.BASE_URL + 'assets/audio/');
       if (first) {
@@ -249,9 +254,21 @@ export class Game implements UIHost {
       return;
     }
     window.addEventListener('resize', () => this.onResize());
-    const viewportResize = () => this.onResize();
+    let viewportFrame = 0;
+    const viewportResize = () => {
+      if (viewportFrame) return;
+      viewportFrame = requestAnimationFrame(() => {
+        viewportFrame = 0;
+        const height = Math.round(window.visualViewport?.height || window.innerHeight);
+        if (height > 0) document.documentElement.style.setProperty('--app-viewport-height', height + 'px');
+        this.onResize();
+      });
+    };
     window.visualViewport?.addEventListener('resize', viewportResize);
-    if (typeof ResizeObserver !== 'undefined') new ResizeObserver(viewportResize).observe(this.container);
+    window.addEventListener('orientationchange', viewportResize);
+    window.addEventListener('pageshow', viewportResize);
+    window.addEventListener('resize', viewportResize);
+    viewportResize();
     document.addEventListener('visibilitychange', () => {
       this.adaptive?.interrupt();
       if (document.hidden) {
@@ -505,6 +522,8 @@ export class Game implements UIHost {
     if (this.state !== 'playing') return;
     this.state = 'paused';
     this.input.gameplayActive = false;
+    this.input.touch?.show(false);
+    this.input.touchActive = false;
     this.ui.tutorialActive = !!this.tutorial;
     this.ui.showPause(this.mode);
   }
@@ -644,6 +663,8 @@ export class Game implements UIHost {
     this.ui.showHud(false, false);
     this.ui.clearBanner();
     this.input.gameplayActive = false;
+    this.input.touch?.show(false);
+    this.input.touchActive = false;
     this.buildMatch(
       { mode: 'match', format: '5v5', difficulty: 'medium', duration: 99999, aiOnly: true, replays: false, seed: Date.now() % 100000 },
       this.attractTeams(),

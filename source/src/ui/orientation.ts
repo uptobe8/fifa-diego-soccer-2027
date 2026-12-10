@@ -76,11 +76,13 @@ export function orientationAction(blocked: boolean, state: string, pausedByOrien
 /** The facts about the current screen, from the browser. */
 export function readScreenFacts(): ScreenFacts {
   const touch = (navigator.maxTouchPoints > 0 || 'ontouchstart' in window) && typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
+  const installed = (navigator as Navigator & { standalone?: boolean }).standalone === true || matchMedia('(display-mode: standalone)').matches;
+  const orientationType = typeof screen !== 'undefined' && screen.orientation ? screen.orientation.type : null;
   return {
     width: innerWidth,
     height: innerHeight,
     touch,
-    orientationType: typeof screen !== 'undefined' && screen.orientation ? screen.orientation.type : null,
+    orientationType: installed && innerWidth > innerHeight && !(document.activeElement instanceof HTMLInputElement) ? null : orientationType,
     screenWidth: typeof screen !== 'undefined' ? screen.width : undefined,
     screenHeight: typeof screen !== 'undefined' ? screen.height : undefined,
   };

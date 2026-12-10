@@ -206,11 +206,13 @@ export class UI {
   private setScreen(s: Screen): void {
     if (this.current !== s && this.current !== 'none') this.previous = this.current;
     this.current = s;
+    this.root.classList.toggle('menu-active', s !== 'none');
     for (const [k, node] of this.screens) node.hidden = k !== s;
     if (s !== 'none') {
       const node = this.screens.get(s);
       const first = node?.querySelector<HTMLElement>('button.primary, button');
-      first?.focus({ preventScroll: true });
+      // iOS standalone can scroll the fixed viewport when focusing a button.
+      if (!matchMedia('(any-pointer: coarse)').matches) first?.focus({ preventScroll: true });
     }
   }
 
@@ -219,10 +221,18 @@ export class UI {
   }
 
   private mount(s: Screen, node: HTMLElement): void {
-    this.screens.get(s)?.remove();
+    const previous = this.screens.get(s);
+    const scroll = s === this.current ? previous?.scrollTop ?? 0 : 0;
+    const gridScroll = s === this.current ? previous?.querySelector('.ts-grid')?.scrollTop ?? 0 : 0;
+    previous?.remove();
     this.screens.set(s, node);
     node.hidden = this.current !== s;
     this.root.appendChild(node);
+    if (s === this.current) {
+      node.scrollTop = scroll;
+      const grid = node.querySelector('.ts-grid');
+      if (grid) grid.scrollTop = gridScroll;
+    }
     node.addEventListener('click', (e) => {
       const b = (e.target as HTMLElement).closest<HTMLElement>('[data-action]');
       if (b) {

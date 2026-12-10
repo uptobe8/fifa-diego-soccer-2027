@@ -2142,14 +2142,23 @@ const exact = new Map(entries);
 const phrases = entries.filter(([a,b])=>a!==b && a.includes(' ')).sort((a,b)=>b[0].length-a[0].length);
 const words = entries.filter(([a,b])=>a!==b && !a.includes(' ')).sort((a,b)=>b[0].length-a[0].length);
 const esc=(x:string)=>x.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
+const wordPatterns = words.map(([a,b])=>[new RegExp('(^|[^\\p{L}\\p{N}])'+esc(a)+'(?=$|[^\\p{L}\\p{N}])','gu'),b] as const);
+const translationCache = new Map<string,string>();
 function translate(t:string):string {
+ const cached=translationCache.get(t); if(cached!==undefined)return cached;
+ const result=translateUncached(t);
+ if(translationCache.size>=4096)translationCache.clear();
+ translationCache.set(t,result);
+ return result;
+}
+function translateUncached(t:string):string {
  const v=t.trim(); if(!v)return t;
  if(!/[A-Za-z]/.test(v))return t;
  const direct=exact.get(v); if(direct!==undefined)return t.replace(v,direct);
  let out=t;
  for(const [a,b] of phrases)out=out.split(a).join(b);
  // Preserve names and identifier strings; only replace isolated words in UI sentences.
- for(const [a,b] of words)out=out.replace(new RegExp('(^|[^\\p{L}\\p{N}])'+esc(a)+'(?=$|[^\\p{L}\\p{N}])','gu'),(_,lead:string)=>lead+b);
+ for(const [pattern,b] of wordPatterns)out=out.replace(pattern,(_,lead:string)=>lead+b);
  return out.replace(/\\b(\\d+) of (\\d+)\\b/g,'$1 de $2').replace(/\\b(\\d+) min\\b/g,'$1 min').replace(/\\b(\\d+)v(\\d+)\\b/g,'$1 contra $2');
 }
 export function localizeSpanish(root:HTMLElement):void{

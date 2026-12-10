@@ -117,10 +117,10 @@ export function chargeToPower(held: number, min = 0.15): number {
  */
 export function humanCommand(world: World, p: Player, f: InputFrame, cmd: PlayerCommand): void {
   cmd.move.set(f.move.x, f.move.z);
-  cmd.sprint = f.sprint;
   const b = f.buttons;
   const ball = world.ball;
   const ctrl = world.controller;
+  cmd.sprint = f.sprint && !(f.defendScheme === 'direct' && ctrl?.id === p.id && ball.heldBy === null);
   const oppHasBall = !!ctrl && ctrl.team !== p.team;
   const dir = world.attackDir(p.team);
 

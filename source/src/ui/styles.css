@@ -2823,3 +2823,31 @@ a:focus-visible {
 /* Personalised lockup only; menu grid, spacing and controls remain unchanged. */
 .logo .l2 { font-size: clamp(48px, 8.6vw, 112px); }
 @media (orientation: landscape) and (max-height: 520px) { .menu .logo .l2 { font-size: clamp(34px, 6vw, 54px); } }
+
+/* Mobile standalone: actual visible viewport; one outer scroller for each menu. */
+#app { height: var(--app-viewport-height, 100dvh); }
+#ui.menu-active { pointer-events: auto; }
+@media (any-pointer: coarse) {
+  #ui.menu-active .screen { touch-action: pan-y; -webkit-overflow-scrolling: touch; }
+  #ui.menu-active .screen:not(.menu):not(.loading) {
+    display: block; overflow: auto; overscroll-behavior-y: contain;
+    padding: var(--safe-t, 8px) var(--safe-r, 12px) var(--safe-b, 8px) var(--safe-l, 12px);
+    animation: none; backdrop-filter: none; -webkit-backdrop-filter: none;
+  }
+  #ui.menu-active .screen:not(.menu):not(.loading) > .panel {
+    display: block; min-height: 0; max-height: none; height: auto;
+    margin: 0 auto; overflow: visible; animation: none; transform: none;
+    backdrop-filter: none; -webkit-backdrop-filter: none;
+  }
+  #ui.menu-active .team-select .ts-grid {
+    overflow-y: auto; touch-action: pan-y; -webkit-overflow-scrolling: touch;
+    overscroll-behavior-y: auto; min-height: 96px;
+  }
+  #ui.menu-active .screen button, #ui.menu-active .screen input, #ui.menu-active .screen select {
+    touch-action: manipulation;
+  }
+  #ui.menu-active .screen input[type="range"] { touch-action: pan-y; }
+  #ui.menu-active .ts-search { user-select: text; -webkit-user-select: text; }
+}
+/* [hidden] remains authoritative even when a screen has display:block. */
+#ui .screen[hidden] { display: none !important; }

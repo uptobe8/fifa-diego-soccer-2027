@@ -64,10 +64,11 @@ export class TouchControls {
     zone.addEventListener('pointermove', (e) => this.stickMove(e));
     zone.addEventListener('pointerup', (e) => this.stickEnd(e));
     zone.addEventListener('pointercancel', (e) => this.stickEnd(e));
+    zone.addEventListener('lostpointercapture', (e) => this.stickEnd(e));
     for (const b of this.buttons) {
       b.addEventListener('pointerdown', (e) => {
         e.preventDefault();
-        b.setPointerCapture(e.pointerId);
+        try { b.setPointerCapture(e.pointerId); } catch { /* pointer ended during rotation */ }
         const a = this.actionFor(+b.dataset.slot!);
         this.lastEventT = e.timeStamp || performance.now();
         this.down.add(a);
@@ -81,6 +82,7 @@ export class TouchControls {
       };
       b.addEventListener('pointerup', up);
       b.addEventListener('pointercancel', up);
+      b.addEventListener('lostpointercapture', up);
     }
     el.querySelector('.touch-pause')!.addEventListener('pointerdown', (e) => {
       e.preventDefault();
@@ -133,6 +135,8 @@ export class TouchControls {
     this.move.x = this.move.y = 0;
     this.sprint = false;
     this.base.classList.remove('active');
+    this.knob.style.transform = '';
+    this.knob.classList.remove('sprint');
     for (const b of this.buttons) b.classList.remove('on');
   }
 
@@ -170,7 +174,7 @@ export class TouchControls {
     if (this.stickId !== null) return;
     e.preventDefault();
     this.stickId = e.pointerId;
-    (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+    try { (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId); } catch { /* Safari can cancel capture during rotation */ }
     this.origin.x = e.clientX;
     this.origin.y = e.clientY;
     this.base.style.left = `${e.clientX}px`;
