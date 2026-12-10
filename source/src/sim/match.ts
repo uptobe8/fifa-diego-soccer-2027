@@ -73,6 +73,8 @@ export interface MatchOptions {
   autoSwitch?: boolean;
   /** Both teams AI-controlled (attract mode / tests). */
   aiOnly?: boolean;
+  /** Private online match: one human controller on each team. */
+  twoHumans?: boolean;
   teamNames?: [string, string];
   /** Rules profile; defaults to Standard for 11v11 and Arcade for 3v3 / 5v5 (see src/sim/rules.ts). */
   rules?: RulesProfileName;
@@ -185,6 +187,9 @@ export class Match {
   restart: RestartInfo | null = null;
   /** Human-controlled player (team 0), or null when AI-only. */
   humanId: number | null = null;
+  awayHumanId: number | null = null;
+  private awaySwitchTime = 0;
+  controlledId(team: TeamId): number | null { return team === 0 ? this.humanId : this.awayHumanId; }
   /** Player leading the current celebration (never an own-goal scorer). */
   lastScorer: number | null = null;
   /** Player credited with the last goal (for an own goal, the defender who put it in). */
@@ -247,6 +252,7 @@ export class Match {
       replays: true,
       autoSwitch: true,
       aiOnly: false,
+      twoHumans: false,
       teamNames: ['Home', 'Away'],
       rules: rulesForFormat(opts.format),
       ...opts,
@@ -261,12 +267,13 @@ export class Match {
     // the opponents' 1-2-1 in 5v5, which lost 2–14 over 24 equal-skill AI matches: an unfair handicap.)
     const formations = FORMATIONS[o.format];
     const formation = formations[formations.length > 1 ? 1 : 0];
-    this.brains = [new TeamBrain(0, AI_PROFILES[o.aiOnly ? o.difficulty : 'medium'], formation), new TeamBrain(1, AI_PROFILES[o.difficulty], formation)];
+    this.brains = [new TeamBrain(0, AI_PROFILES[o.aiOnly || o.twoHumans ? o.difficulty : 'medium'], formation), new TeamBrain(1, AI_PROFILES[o.difficulty], formation)];
     this.createPlayers();
     this.wireEvents();
     if (!o.aiOnly) {
       const first = this.world.players.find((p) => p.team === 0 && !p.isGK);
       if (first) this.setHuman(first.id);
+      if (o.twoHumans) { const away = this.world.players.find(p => p.team === 1 && !p.isGK); if (away) this.setControlled(1,away.id); }
     }
     if (o.mode === 'penalties') this.setupPenalty();
     else if (o.mode === 'practice') this.setupPractice();
@@ -390,9 +397,9 @@ export class Match {
       }
       if (p.id === this.humanId) this.events.emit('humanKick', { playerId: p.id, kind: e.kind });
       // Auto-switch to the receiver of a human pass.
-      if (p.id === this.humanId && this.world.lastKick?.receiver != null) {
+      if (p.id === this.controlledId(p.team) && this.world.lastKick?.receiver != null) {
         const r = this.world.players[this.world.lastKick.receiver];
-        if (r && r.team === p.team && !r.isGK) this.setHuman(r.id);
+        if (r && r.team === p.team && !r.isGK) this.setControlled(p.team,r.id);
       }
       if (this.phase === 'penRunup') {
         // The kick is taken: the keeper may now touch the ball. (restrictTouchTo stayed on the shooter
@@ -410,7 +417,7 @@ export class Match {
         this.pendingPassTeam = null;
       }
       // Human takes over whichever teammate wins the ball.
-      if (!this.options.aiOnly && p.team === 0 && !p.isGK && this.phase === 'playing') this.setHuman(p.id);
+      if (!this.options.aiOnly && (p.team === 0 || this.options.twoHumans) && !p.isGK && this.phase === 'playing') this.setControlled(p.team,p.id);
     });
     w.on('tackle', (e) => {
       if (e.won) this.stats[this.world.players[e.tacklerId].team].tackles++;
@@ -514,9 +521,9 @@ export class Match {
     this.brains[p.team].removePlayer(p.id);
     this.commands[p.id] = emptyCommand();
     if (w.secondTouchBan === p.id) w.secondTouchBan = null;
-    if (this.humanId === p.id) {
+    if (this.controlledId(p.team) === p.id) {
       const next = w.teamPlayers(p.team).find((q) => !q.isGK);
-      this.setHuman(next ? next.id : null);
+      this.setControlled(p.team,next ? next.id : null);
     }
   }
 
@@ -597,6 +604,15 @@ export class Match {
     this.events.emit('phase', { phase, prev });
   }
 
+  private setControlled(team: TeamId, id: number | null): void {
+    if (team === 0) { this.setHuman(id); return; }
+    if (!this.options.twoHumans) return;
+    if (this.awayHumanId !== null) this.world.players[this.awayHumanId].humanControlled = false;
+    this.awayHumanId = id;
+    if (id !== null) this.world.players[id].humanControlled = true;
+    this.awaySwitchTime = this.world.time;
+  }
+
   setHuman(id: number | null): void {
     if (this.humanId !== null) this.world.players[this.humanId].humanControlled = false;
     this.humanId = id;
@@ -649,7 +665,7 @@ export class Match {
     for (const p of w.players) p.mood = 0;
     this.restart = { type: 'kickoff', team: kicking, x: 0, z: 0, takerId: taker.id };
     w.restrictTouchTo = taker.id;
-    if (kicking === 0 && !this.options.aiOnly) this.setHuman(taker.id);
+    if ((kicking === 0 || this.options.twoHumans) && !this.options.aiOnly) this.setControlled(kicking,taker.id);
     this.brains[0].resetMemory();
     this.brains[1].resetMemory();
     this.lastRestart = null;
@@ -692,7 +708,7 @@ export class Match {
   // Main step
   // ---------------------------------------------------------------------------
 
-  step(dt: number, input: InputFrame | null): void {
+  step(dt: number, input: InputFrame | null, awayInput: InputFrame | null = null): void {
     if (this.phase === 'replay') return;
     const w = this.world;
     this.phaseTime += dt;
@@ -736,7 +752,7 @@ export class Match {
     const practice = this.options.mode === 'practice';
     const tAi = SIM_PROFILE.enabled ? performance.now() : 0;
     for (const t of [0, 1] as TeamId[]) {
-      const ctx: TacticalContext = { phase: ctxPhase, restart: restartCtx, humanId: humanForAI, practice };
+      const ctx: TacticalContext = { phase: ctxPhase, restart: restartCtx, humanId: this.options.twoHumans && t === 1 ? (humanStalled && this.restart?.team === 1 ? null : this.awayHumanId) : (this.options.twoHumans && t === 0 && this.restart?.team === 1 ? this.humanId : humanForAI), practice };
       this.brains[t].think(w, this.sit, ctx, dt, this.commands);
     }
     if (SIM_PROFILE.enabled) SIM_PROFILE.aiMs += performance.now() - tAi;
@@ -750,7 +766,7 @@ export class Match {
 
     // Human control.
     const h = this.human;
-    if (h && input && !humanStalled) {
+    if (h && input && (!humanStalled || (this.options.twoHumans && this.restart?.team === 1))) {
       const canAct = this.phase === 'playing' || this.phase === 'restart' || this.phase === 'kickoff';
       if (canAct) {
         humanCommand(w, h, input, this.commands[h.id]);
@@ -767,9 +783,25 @@ export class Match {
         this.receiveAssist(h, input);
       }
     }
+    if (this.options.twoHumans && this.awayHumanId !== null && awayInput &&
+        !(humanStalled && this.restart?.team === 1)) {
+      const away = w.players[this.awayHumanId];
+      if (this.phase === 'playing' || this.phase === 'restart' || this.phase === 'kickoff') {
+        humanCommand(w, away, awayInput, this.commands[away.id]);
+        if (this.phase !== 'playing' && this.restart?.takerId !== away.id) this.commands[away.id].kick = null;
+        if (this.phase === 'kickoff' && this.restart?.takerId === away.id) {
+          this.commands[away.id].move.set(0,0);
+          if (this.commands[away.id].kick?.kind === 'shot') this.commands[away.id].kick = null;
+        }
+        if (humanSwitchPressed(awayInput, !!w.controller && w.controller.team !== 1) && this.phase === 'playing') this.manualSwitch(awayInput,1);
+        this.receiveAssist(away,awayInput);
+      }
+    }
     if (this.phase === 'playing' && !this.options.aiOnly) this.keepHumanOnCarrier();
+    if (this.phase === 'playing' && this.options.twoHumans) this.keepHumanOnCarrier(1);
+    if (this.phase === 'playing' && this.options.twoHumans && this.options.autoSwitch) this.autoSwitch(1);
     if (this.phase === 'playing' && !this.options.aiOnly && this.options.autoSwitch) this.autoSwitch();
-    if ((this.phase === 'restart' || this.phase === 'kickoff') && this.restart) this.holdRestart(this.restart, input);
+    if ((this.phase === 'restart' || this.phase === 'kickoff') && this.restart) this.holdRestart(this.restart, this.options.twoHumans && this.restart.team === 1 ? awayInput : input);
     for (const p of w.players) {
       if (!p.sentOff) continue;
       const c = this.commands[p.id];
@@ -1021,21 +1053,22 @@ export class Match {
     }
   }
 
-  private manualSwitch(input: InputFrame): void {
+  private manualSwitch(input: InputFrame, team: TeamId = 0): void {
     const w = this.world;
     // While our team has the ball, the controlled player *is* the ball carrier (see keepHumanOnCarrier),
     // so there is nobody useful to switch to. Switching away used to hand the ball to an AI team-mate,
     // leaving the player watching someone else keep it, with no hint about what had happened (one cause of
     // a stuck tutorial). A keeper holding the ball doesn't count: the human never controls keepers.
     const ctrl = w.controller;
-    if (ctrl && ctrl.team === 0 && !ctrl.isGK) return;
-    const cur = this.human;
+    if (ctrl && ctrl.team === team && !ctrl.isGK) return;
+    const id = this.controlledId(team);
+    const cur = id === null ? null : w.players[id];
     const ball = w.ball;
     let best: Player | null = null;
     let bestScore = Infinity;
     const ml = hyp(input.move.x, input.move.z);
     for (const p of w.players) {
-      if (p.team !== 0 || p.isGK || p.sentOff || p.id === this.humanId) continue;
+      if (p.team !== team || p.isGK || p.sentOff || p.id === this.controlledId(team)) continue;
       let s = this.sit.interceptTime[p.id];
       if (!Number.isFinite(s)) s = hyp(p.pos.x - ball.pos.x, p.pos.z - ball.pos.z) / 7;
       if (ml > 0.3 && cur) {
@@ -1050,7 +1083,7 @@ export class Match {
         best = p;
       }
     }
-    if (best) this.setHuman(best.id);
+    if (best) this.setControlled(team,best.id);
   }
 
   /**
@@ -1060,21 +1093,22 @@ export class Match {
    * moment), so the player can never be left controlling someone without the ball while an AI team-mate
    * keeps it.
    */
-  private keepHumanOnCarrier(): void {
+  private keepHumanOnCarrier(team: TeamId = 0): void {
     const ctrl = this.world.controller;
-    if (ctrl && ctrl.team === 0 && !ctrl.isGK && !ctrl.sentOff && ctrl.id !== this.humanId) this.setHuman(ctrl.id);
+    if (ctrl && ctrl.team === team && !ctrl.isGK && !ctrl.sentOff && ctrl.id !== this.controlledId(team)) this.setControlled(team,ctrl.id);
   }
 
-  private autoSwitch(): void {
+  private autoSwitch(team: TeamId = 0): void {
     const w = this.world;
-    const h = this.human;
-    if (!h || w.time - this.lastSwitchTime < 1.2) return;
+    const id = this.controlledId(team);
+    const h = id === null ? null : w.players[id];
+    if (!h || w.time - (team === 0 ? this.lastSwitchTime : this.awaySwitchTime) < 1.2) return;
     const ctrl = w.controller;
-    if (ctrl && ctrl.team === 0) return;
+    if (ctrl && ctrl.team === team) return;
     let best: Player | null = null;
     let bt = Infinity;
     for (const p of w.players) {
-      if (p.team !== 0 || p.isGK || p.sentOff) continue;
+      if (p.team !== team || p.isGK || p.sentOff) continue;
       const t = this.sit.interceptTime[p.id];
       if (t < bt) {
         bt = t;
@@ -1082,7 +1116,7 @@ export class Match {
       }
     }
     const ht = this.sit.interceptTime[h.id];
-    if (best && best.id !== h.id && bt + 1.4 < ht && h.intent < 0.2) this.setHuman(best.id);
+    if (best && best.id !== h.id && bt + 1.4 < ht && h.intent < 0.2) this.setControlled(team,best.id);
   }
 
   // ---------------------------------------------------------------------------
@@ -1378,7 +1412,7 @@ export class Match {
     this.formWall(r);
     w.restrictTouchTo = taker.id;
     w.possessionTeam = r.team;
-    if (r.team === 0 && !this.options.aiOnly && !taker.isGK) this.setHuman(taker.id);
+    if ((r.team === 0 || this.options.twoHumans) && !this.options.aiOnly && !taker.isGK) this.setControlled(r.team,taker.id);
     this.setPhase('restart');
     if (cut) this.events.emit('cut', {});
   }

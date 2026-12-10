@@ -49,6 +49,8 @@ import {
 export interface UIHost {
   settings: Settings;
   startMatch(mode: GameMode): void;
+  startOnline(invite?: string): void;
+  readonly onlineMatch?: boolean;
   startTutorial(): void;
   tutorialAction(a: 'retry' | 'skip' | 'restart' | 'exit'): void;
   resume(): void;
@@ -300,6 +302,7 @@ export class UI {
         <div class="menu-row">
           <button class="btn" data-action="setup">Teams &amp; options</button>
           <button class="btn" data-action="penalties">Penalty shootout</button>
+          <button class="btn" data-action="online">Online 1 contra 1</button>
         </div>
         <div class="menu-row">
           <button class="btn" data-action="practice">Practice</button>
@@ -872,7 +875,7 @@ export class UI {
       <h2>Paused</h2>
       <nav>
         <button class="btn primary" data-action="resume">Resume</button>
-        <button class="btn" data-action="restart">Restart ${mode === 'penalties' ? 'shootout' : mode === 'practice' ? 'practice' : 'match'}</button>
+        ${this.host.onlineMatch ? '' : `<button class="btn" data-action="restart">Restart ${mode === 'penalties' ? 'shootout' : mode === 'practice' ? 'practice' : 'match'}</button>`}
         <button class="btn" data-action="settings">Settings</button>
         <button class="btn" data-action="howto">How to play</button>
         ${mode === 'practice' && this.tutorialActive ? '<button class="btn" data-action="tutRetry">Retry tutorial step</button><button class="btn" data-action="tutSkip">Skip tutorial step</button><button class="btn" data-action="tutRestart">Restart tutorial</button><button class="btn" data-action="tutExit">Exit tutorial</button>' : ''}
@@ -1022,6 +1025,9 @@ export class UI {
   private handleAction(action: string, node: HTMLElement): void {
     const s = this.host.settings;
     switch (action) {
+      case 'online':
+        this.host.startOnline(new URLSearchParams(location.search).get('sala') ?? '');
+        break;
       case 'play':
         this.host.startMatch('match');
         break;

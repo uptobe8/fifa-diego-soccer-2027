@@ -16,7 +16,9 @@ import { loadProgress, recordCupMilestone, recordMatch, recordTutorialCompleted,
 import { achievementById, type AchievementId } from './achievements';
 import { TeamIdentity } from '../sim/teams';
 import { NATIONS, CLUBS, ALL_TEAMS, nationByCode } from '../sim/nations';
-import { chargeToPower, consumeEdges } from '../sim/human';
+import { chargeToPower, consumeEdges, emptyInput } from '../sim/human';
+import { OnlineSession } from '../online/session';
+import { applySnapshot, captureSnapshot, eventNames, markLocal, validSnapshot, type OnlineConfig, type OnlineEvent } from '../online/protocol';
 import { pickPassTarget } from '../sim/ai/evaluate';
 import { DecisionInfo, TeamBrain } from '../sim/ai/teamBrain';
 import { Renderer, QUALITY } from '../render/renderer';
@@ -66,6 +68,32 @@ export class Game implements UIHost {
   private input!: InputManager;
   private ui: UI;
   private match: Match | null = null;
+  private online: OnlineSession | null = null;
+  private onlineEvents: OnlineEvent[] = [];
+  private onlineSentAt = 0;
+  private onlineReceivedAt = 0;
+  private onlineNotice = '';
+  get onlineMatch(): boolean { return !!this.online?.started && this.online.active; }
+  startOnline(invite = ''): void {
+    if (this.state !== 'menu') return;
+    this.online?.close();
+    this.online = new OnlineSession(this.settings.homeTeam, c => this.launchOnline(c), message => {
+      this.quitToMenu();this.ui.toast(message,4);
+    });
+    this.online.open(invite);
+  }
+  private launchOnline(c: OnlineConfig): void {
+    if (!this.online?.active) return;
+    const a=nationByCode(c.teams[0]),b=nationByCode(c.teams[1]);
+    if(!a||!b){this.quitToMenu();this.ui.toast('Equipos de sala incompatibles.',4);return;}
+    this.onlineEvents=[];this.onlineSentAt=0;this.onlineReceivedAt=0;this.onlineNotice='';
+    this.launchTeams=[a,b];this.cupMatch=null;
+    this.audio.unlock();this.applyVolumes();this.audio.startCrowd();
+    this.launch({mode:'match',format:c.format,difficulty:'medium',duration:c.duration,seed:c.seed,replays:false,autoSwitch:true,twoHumans:this.online.seat===0});
+    this.matchId=null;this.cam.cinematic=null;this.cam.cut();this.ui.hideLineups();
+    if(this.online.seat===0 && this.match){for(const name of eventNames)this.match.events.on(name,payload=>{this.onlineEvents.push({name,payload});});}
+    this.ui.toast('Partido online · '+(this.online.seat===0?a.name:b.name),3);
+  }
   private view: MatchView | null = null;
   private clubs: [TeamIdentity, TeamIdentity] = [NATIONS[0], NATIONS[1]];
   private characters: CharacterAssets | null = null;
@@ -526,6 +554,7 @@ export class Game implements UIHost {
   }
 
   restart(): void {
+    if (this.onlineMatch) { this.quitToMenu();this.startOnline();return; }
     if (!this.lastMatchOptions) return;
     const o = { ...this.lastMatchOptions, seed: Math.floor(Math.random() * 1e9) };
     const wasTutorial = !!this.tutorial;
@@ -537,6 +566,7 @@ export class Game implements UIHost {
     if (this.state !== 'paused') return;
     this.audio.unlock();
     this.state = 'playing';
+    if(this.onlineMatch && this.online?.seat===0)this.online.send({type:'pause',paused:false});
     this.ui.hide();
     this.ui.clearPauseContext();
     this.input.gameplayActive = true;
@@ -548,6 +578,8 @@ export class Game implements UIHost {
     this.ui.hideLineups();
     if (this.state !== 'playing') return;
     this.state = 'paused';
+    if(this.onlineMatch && this.online?.seat===0)this.online.send({type:'pause',paused:true});
+    if(this.onlineMatch && this.online?.seat===1)this.online.send({type:'input',input:emptyInput()});
     this.input.gameplayActive = false;
     this.input.touch?.show(false);
     this.input.touchActive = false;
@@ -686,6 +718,7 @@ export class Game implements UIHost {
   }
 
   quitToMenu(): void {
+    this.online?.close();this.online=null;this.onlineEvents=[];
     this.ui.clearPauseContext();
     this.ui.showHud(false, false);
     this.ui.clearBanner();
@@ -910,7 +943,7 @@ export class Game implements UIHost {
     ev.on('goal', (e) => {
       if (quiet()) return;
       // The stadium is mostly home fans: a roar for a home goal, a groan (and a small away-end cheer) otherwise.
-      const homeGoal = e.team === 0;
+      const homeGoal = e.team === (this.onlineMatch ? this.online?.seat ?? 0 : 0);
       if (homeGoal) this.audio.roar(1);
       else {
         this.audio.groan(1);
@@ -1382,7 +1415,12 @@ export class Game implements UIHost {
       }
     }
 
-    const running = this.state === 'playing' || this.state === 'menu' || this.state === 'fulltime';
+    const online = this.onlineMatch ? this.online : null;
+    const running = (this.state === 'playing' || this.state === 'menu' || this.state === 'fulltime') && (!online || (online.connected && online.peer));
+    if (online) {
+      const notice = !online.connected || !online.peer ? 'Conexión interrumpida · esperando rival' : online.remotePaused ? 'El anfitrión ha pausado el partido' : '';
+      if (notice !== this.onlineNotice) { this.onlineNotice=notice;if(notice)this.ui.toast(notice,4);else this.ui.toast('Partido online conectado',2); }
+    }
     let renderA = this.prev,
       renderB = this.cur,
       alpha = 0;
@@ -1407,6 +1445,18 @@ export class Game implements UIHost {
         const c = this.cam.cinematic;
         if (c?.kind === 'replay') c.t = (v.index - v.strikeIndex) / REPLAY_RATE;
       }
+    } else if (online?.seat === 1) {
+      // Guest never advances its own simulation. Interpolate the host's authoritative frames.
+      if (this.state === 'playing' && online.connected && online.peer) online.sendInput(input);
+      else consumeEdges(input);
+      const snapshot=online.takeSnapshot();
+      if(snapshot && validSnapshot(snapshot,m.world.players.length)){
+        this.prev.copyFrom(this.cur);
+        applySnapshot(m,this.cur,snapshot,1);
+        if(!this.onlineReceivedAt || snapshot.events.some(e=>e.name==='cut'))this.prev.copyFrom(this.cur);
+        this.onlineReceivedAt=performance.now();
+      }
+      alpha=Math.max(0,Math.min(1,(performance.now()-this.onlineReceivedAt)/50));
     } else if (running) {
       const tSim = performance.now();
       SIM_PROFILE.enabled = this.diag.detailed;
@@ -1418,7 +1468,8 @@ export class Game implements UIHost {
         prev.copyFrom(cur);
         this.cutPending = false;
         this.humanBeforeStep = m.humanId;
-        m.step(this.clock.stepDt, humanInput);
+        m.step(this.clock.stepDt, humanInput, online?.seat===0 ? online.readRemote() : null);
+        if(online?.seat===0)online.consumeRemote();
         if (humanInput) consumeEdges(humanInput);
         this.lab?.afterStep(this.clock.stepDt);
         if (humanInput && m.human) {
@@ -1427,6 +1478,7 @@ export class Game implements UIHost {
           this.diag.tracker.simStep(now, m.human.vel.x, m.human.vel.z);
         }
         cur.capture(m);
+        if(online)markLocal(cur,m.humanId);
         // A restart/teleport happened this step: don't interpolate across it.
         if (this.cutPending) prev.copyFrom(cur);
         this.stepCount++;
@@ -1434,6 +1486,9 @@ export class Game implements UIHost {
         return !!this.replay;
       });
       alpha = a;
+      if(online?.seat===0 && performance.now()-this.onlineSentAt>=50){
+        if(online.send(captureSnapshot(m,cur,this.onlineEvents))){this.onlineEvents=[];this.onlineSentAt=performance.now();}
+      }
       const simMs = performance.now() - tSim;
       this.perf.sim = this.perf.sim * 0.95 + simMs * 0.05;
       this.perf.steps = steps;
@@ -1481,7 +1536,7 @@ export class Game implements UIHost {
       ball: view.ballPos,
       ballVel: view.ballVel,
       focus,
-      attackDir: m.world.attackDir(0),
+      attackDir: m.world.attackDir(online?.seat ?? 0),
       subject,
       players: view.playerPos,
       lineup: view.homeLineup,
@@ -1584,7 +1639,7 @@ export class Game implements UIHost {
       this.input.touch.show(live);
       this.input.touchActive = live;
       document.body.classList.toggle('touch-ui', live);
-      if (live) this.input.touch.setDefending(!!m.world.controller && m.world.controller.team !== 0);
+      if (live) this.input.touch.setDefending(!!m.world.controller && m.world.controller.team !== (online?.seat ?? 0));
     }
     if (!this.attract) this.updateHud(input);
     this.updatePlayerLabel(view, this.cam.cinematic?.kind === 'intro');
@@ -1602,9 +1657,9 @@ export class Game implements UIHost {
           ownGoal: g.ownGoal,
           scorer: g.scorerId !== null ? m.world.players[g.scorerId].name : 'Unknown',
         }));
-        const unlocked = this.recordFinishedMatch(m);
+        const unlocked = this.onlineMatch ? [] : this.recordFinishedMatch(m);
         const cup = this.finishCupMatch(m, unlocked);
-        this.ui.showFullTime(this.clubs, [m.score[0], m.score[1]], m.winner, m.stats, this.mode, goals, m.options.difficulty, unlocked, cup);
+        this.ui.showFullTime(this.clubs, [m.score[0], m.score[1]], this.onlineMatch ? (m.score[0]===m.score[1]?null:m.score[0]>m.score[1]?0:1) : m.winner, m.stats, this.mode, goals, m.options.difficulty, unlocked, cup);
       }
     }
     if (!this.mobileMenuIdle()) this.trackPerformance(this.rawFrameDt);

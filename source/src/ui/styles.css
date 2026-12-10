@@ -2859,3 +2859,8 @@ a:focus-visible {
   #ui.menu-active .screen .btn, #ui.menu-active .team-tile, #ui.menu-active .side-card { transition:none; }
   #ui.menu-active .screen .btn:hover { transform:none; }
 }
+
+/* Isolated online lobby; does not change the existing solo screens or camera. */
+.online-room{color:var(--text);background:var(--panel-solid);border:1px solid var(--line-strong);border-radius:14px;width:min(540px,92vw);max-height:88dvh;overflow:auto;padding:16px;touch-action:pan-y;-webkit-overflow-scrolling:touch;font:14px/1.35 var(--font);}
+.online-room::backdrop{background:rgba(5,9,26,.76)}.online-inner,.online-entry,.online-lobby{display:grid;gap:8px}.online-room [hidden]{display:none!important}.online-room h2,.online-room p{margin:0}.online-room label{display:grid;gap:4px}.online-room input,.online-room select{width:100%;min-width:0;color:var(--text);background:var(--surface-2);border:1px solid var(--line-strong);border-radius:8px;padding:8px;font:inherit;font-size:16px}.online-code{font-size:20px;font-weight:800;letter-spacing:2px}.online-room .btn{min-height:36px;padding:8px 12px}.online-room .btn:disabled{opacity:.45;cursor:default}
+@media (orientation:landscape) and (max-height:520px){.online-room{max-height:94dvh;padding:10px 14px}.online-inner{gap:5px}.online-room h2{font-size:19px}.online-lobby{grid-template-columns:repeat(2,minmax(0,1fr));gap:5px 10px}.online-room .btn{font-size:12px;min-height:32px}.online-room label{font-size:12px}.online-room input,.online-room select{padding:5px}.online-teams{grid-column:span 2}}
