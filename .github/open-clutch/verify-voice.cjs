@@ -1,0 +1,55 @@
+const {chromium}=require('playwright');
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+(async()=>{
+ const url=process.argv[2];fs.mkdirSync('evidence',{recursive:true});
+ const health=await fetch('https://diego-fifa-cup-online.uptobe-media-tools.workers.dev/health');assert.equal(health.status,200);assert.equal((await health.json()).voice,true);
+ const browser=await chromium.launch({args:['--use-fake-device-for-media-stream','--use-fake-ui-for-media-stream','--autoplay-policy=no-user-gesture-required','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist','--disable-dev-shm-usage','--disable-background-timer-throttling','--disable-renderer-backgrounding','--disable-backgrounding-occluded-windows']});
+ const errors=[];
+ const make=async()=>{
+  const context=await browser.newContext({viewport:{width:844,height:390},screen:{width:844,height:390},hasTouch:true,isMobile:true,permissions:['microphone']});
+  const p=await context.newPage();p.on('pageerror',e=>errors.push(e.message));
+  await p.addInitScript(()=>{Object.defineProperty(document,'fullscreenEnabled',{get:()=>false});localStorage.setItem('floodlight-fc-settings-v1',JSON.stringify({quality:'low',tutorialSeen:true,controlsChosen:true,deviceProfileApplied:true,adaptiveQuality:false,dynamicResolution:false}));const Native=window.RTCPeerConnection;window.RTCPeerConnection=new Proxy(Native,{construct(target,args){return new target({...args[0],iceTransportPolicy:'relay'});}});});
+  await p.goto(url+'?voicecheck='+Date.now(),{waitUntil:'domcontentloaded',timeout:90000});await p.waitForFunction(()=>window.__game?.state==='menu',{},{timeout:180000});return p;
+ };
+ try{
+ const host=await make(),guest=await make();
+ for(const p of [host,guest])await p.locator('.menu [data-action=online]').tap();
+ await host.locator('[data-online=create]').tap();
+ await host.waitForFunction(()=>document.querySelector('.online-code')?.textContent?.match(/[A-Z2-9]{8}$/),{},{timeout:30000});
+ const code=(await host.locator('.online-code').innerText()).split(' ').pop();
+ await guest.locator('[data-online-code]').fill(code);await guest.locator('[data-online=join]').tap();
+ await guest.locator('[data-online-team]').waitFor({state:'visible',timeout:30000});
+ await host.locator('[data-online=ready]').tap();await guest.locator('[data-online=ready]').tap();await host.locator('[data-online=start]').tap({timeout:30000});
+ await Promise.all([host,guest].map(p=>p.waitForFunction(()=>window.__game?.state==='playing'&&window.__game.online?.voice,{},{timeout:120000})));
+ for(const p of [host,guest])assert.equal(await p.evaluate(()=>window.__game.online.voice.stream),null,'No microphone stream before consent');
+ await host.locator('[data-voice=toggle]').tap();
+ await host.waitForFunction(()=>window.__game.online.voice.localReady,{},{timeout:30000});
+ assert.equal(await host.evaluate(()=>window.__game.online.voice.stream.getAudioTracks()[0].enabled),false);
+ await guest.locator('[data-voice=toggle]').tap();
+ await Promise.all([host,guest].map(p=>p.waitForFunction(()=>window.__game.online.voice.pc?.connectionState==='connected',{},{timeout:90000})));
+ const relay=async p=>p.evaluate(async()=>{const s=await window.__game.online.voice.pc.getStats();const transport=[...s.values()].find(x=>x.type==='transport'&&x.selectedCandidatePairId);const pair=transport?s.get(transport.selectedCandidatePairId):[...s.values()].find(x=>x.type==='candidate-pair'&&x.nominated&&x.state==='succeeded');return pair?{local:s.get(pair.localCandidateId)?.candidateType,remote:s.get(pair.remoteCandidateId)?.candidateType}:null;});
+ assert.equal((await relay(host))?.local,'relay');assert.equal((await relay(guest))?.local,'relay');
+ console.log('VOICE_TURN_CONNECTED',JSON.stringify({host:await relay(host),guest:await relay(guest)}));
+ await host.locator('[data-voice=settings]').tap();await host.locator('[data-voice=mode]').tap();
+ await host.waitForFunction(()=>window.__game.online.voice.stream.getAudioTracks()[0].enabled,{},{timeout:10000});
+ await guest.waitForFunction(async()=>{const s=await window.__game.online.voice.pc.getStats();return [...s.values()].some(x=>x.type==='inbound-rtp'&&(x.kind==='audio'||x.mediaType==='audio')&&x.packetsReceived>10&&x.totalAudioEnergy>0.00001);},{},{timeout:30000});
+ await guest.locator('[data-voice=settings]').tap();await guest.locator('[data-voice=mode]').tap();
+ await host.waitForFunction(async()=>{const s=await window.__game.online.voice.pc.getStats();return [...s.values()].some(x=>x.type==='inbound-rtp'&&(x.kind==='audio'||x.mediaType==='audio')&&x.packetsReceived>10&&x.totalAudioEnergy>0.00001);},{},{timeout:30000});
+ console.log('VOICE_BIDIRECTIONAL_AUDIO_VERIFIED');
+ await host.locator('[data-voice=mode]').tap();assert.equal(await host.evaluate(()=>window.__game.online.voice.stream.getAudioTracks()[0].enabled),false);
+ await host.locator('[data-voice=settings]').tap();
+ const talk=host.locator('[data-voice=talk]');const box=await talk.boundingBox();await host.mouse.move(box.x+box.width/2,box.y+box.height/2);await host.mouse.down();
+ await host.waitForFunction(()=>window.__game.online.voice.stream.getAudioTracks()[0].enabled,{},{timeout:10000});await host.mouse.up();
+ await host.waitForFunction(()=>!window.__game.online.voice.stream.getAudioTracks()[0].enabled,{},{timeout:10000});console.log('VOICE_PTT_VERIFIED');
+ await guest.locator('[data-voice=mute]').tap();assert.equal(await guest.evaluate(()=>window.__game.online.voice.muted),true);
+ await guest.locator('[data-voice=volume]').evaluate(e=>{e.value='23';e.dispatchEvent(new Event('input',{bubbles:true}));});
+ assert.equal(await guest.evaluate(()=>window.__game.online.voice.level),.23);
+ await guest.screenshot({path:'evidence/voice-settings.png',timeout:60000});
+ await guest.locator('[data-voice=toggle]').tap();await host.waitForFunction(()=>!window.__game.online.voice.localReady,{},{timeout:15000});
+ assert.equal(await host.evaluate(()=>window.__game.online.voice.stream),null);assert.equal(await guest.evaluate(()=>window.__game.online.voice.stream),null);
+ assert.deepEqual(errors,[]);console.log('VOICE_MUTE_VOLUME_CONSENT_CLEANUP_VERIFIED');
+ await guest.evaluate(()=>window.__game.quitToMenu());await host.waitForFunction(()=>window.__game.state==='menu',{},{timeout:30000});
+ assert.equal(await host.locator('.match-voice').count(),0);
+ }finally{await browser.close();}
+})().catch(e=>{console.error(e);process.exit(1)});
