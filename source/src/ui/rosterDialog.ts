@@ -16,7 +16,7 @@ function openDialog(title:string):{dialog:HTMLDialogElement;body:HTMLElement;clo
 export function editLineup(team:TeamIdentity,format:MatchFormat,preferred:string[],save:(ids:string[])=>void):void{
  const r=rosterFor(team.short);if(!r)return;
  const {body,close}=openDialog('Alineación · '+team.name);
- body.append(text('p','Plantilla masculina · '+(r.season||'Última convocatoria disponible')+' · Media orientativa de participación, no oficial.'));
+ body.append(text('p','Plantilla masculina · '+(r.season||'Última convocatoria disponible')+' · Media orientativa de participación (no mide la habilidad ni altera la física).'));
  const roles=rolesFor(format);let lineup=chooseLineup(r.players,roles,preferred);
  const list=document.createElement('div');list.className='roster-list';body.append(list);
  const render=()=>{

@@ -35,6 +35,8 @@ const fs=require('node:fs');
  await guest.waitForFunction(()=>window.__game.match.world.time>0&&window.__game.match.human?.team===1,{},{timeout:60000});
  const info=async p=>p.evaluate(()=>{const g=window.__game,m=g.match;return {seat:g.online.seat,team:m.human.team,players:m.world.players.length,clock:m.clock,time:m.world.time,score:m.score,teams:g.clubs.map(c=>c.short),human:m.humanId}});
  let h=await info(host),a=await info(guest);assert.equal(h.team,0);assert.equal(a.team,1);assert.equal(h.players,22);assert.equal(a.players,22);assert.deepEqual(a.teams,h.teams);assert.deepEqual(a.score,h.score);
+ const identities=async p=>p.evaluate(()=>window.__game.match.world.players.map(x=>[x.name,x.number,x.rosterId]));
+ const hostNames=await identities(host),guestNames=await identities(guest);assert.deepEqual(hostNames,guestNames);assert.ok(hostNames.every(x=>x[2]));assert.ok(hostNames.some(x=>x[0]==='Jan Oblak'));console.log('ONLINE_REAL_ROSTERS_VERIFIED',hostNames.length);
  // Move both sides through the real keyboard input handlers in independent browsers.
  await host.evaluate(()=>{window.__game.match.phase='playing';window.__game.match.restart=null;window.__game.match.world.restrictTouchTo=null;window.__game.match.options.autoSwitch=false;});
  const before=await host.evaluate(()=>{const m=window.__game.match;return [m.humanId,m.awayHumanId].map(id=>({id,x:m.world.players[id].pos.x,z:m.world.players[id].pos.z}));});

@@ -459,7 +459,7 @@ export class UI {
         </div>
       </div>
       <details class="credits"><summary>Credits &amp; licences</summary>
-        <p>3D characters &amp; animations: Quaternius (CC0). Turf textures: ambientCG (CC0). Crowd and match sounds: Freesound contributors (CC0). Flags: flag-icons (MIT). Font: Inter (SIL OFL). Engine: three.js (MIT). Teams, kits, names and sponsors are generic or fictional — no official crests, kits or player likenesses.</p>
+        <p>3D characters &amp; animations: Quaternius (CC0). Turf textures: ambientCG (CC0). Crowd and match sounds: Freesound contributors (CC0). Flags: flag-icons (MIT). Font: Inter (SIL OFL). Engine: three.js (MIT). Equipaciones y modelos 3D genéricos, sin escudos oficiales ni retratos de jugadores. Plantillas de datos abiertos: <a href="./ROSTER-DATA-LICENSE.md" target="_blank" rel="noopener">fuentes y licencia</a>.</p>
         <p>${escapeHtml(BRAND.name)} is open source under the <a href="https://www.eclipse.org/legal/epl-2.0/" target="_blank" rel="noopener noreferrer">Eclipse Public License 2.0</a> — a personal project, not affiliated with the Eclipse Foundation. <a href="${base}NOTICE.txt" target="_blank" rel="noopener">Licences and notices</a>. ${typeof __REPO_URL__ === 'string' && __REPO_URL__ ? `<a href="${__REPO_URL__}" target="_blank" rel="noopener noreferrer">Source code on GitHub</a> — contributions welcome.` : ''}${portrait?.note ? ` ${escapeHtml(portrait.note)}` : ''}</p>
         <p class="version">Version ${typeof __APP_VERSION__ === 'string' ? __APP_VERSION__ : 'dev'}</p>
       </details>
