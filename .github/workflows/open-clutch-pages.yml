@@ -95,6 +95,15 @@ jobs:
           if [[ "${{ github.event.head_commit.message }}" == *"[menu-perf]"* ]]; then
             node .github/open-clutch/menu-baseline.cjs http://127.0.0.1:8766/
           fi
+          if [[ "${{ github.event.head_commit.message }}" == *"[aspect-fix]"* ]]; then
+            set +e
+            node .github/open-clutch/aspect-regression.cjs http://127.0.0.1:8766/ > /tmp/aspect-red.log 2>&1
+            rc=$?
+            set -e
+            cat /tmp/aspect-red.log
+            test "$rc" -ne 0
+            grep -q 'Projection stretched after layout-only resize' /tmp/aspect-red.log
+          fi
           python3 -m http.server 8765 --directory source/dist > /tmp/openclutch-http.log 2>&1 &
           node .github/open-clutch/verify.cjs http://127.0.0.1:8765/ local
       - name: Publish same verified build at repository root

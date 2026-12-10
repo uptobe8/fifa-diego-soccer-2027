@@ -272,6 +272,10 @@ export class Game implements UIHost {
     window.addEventListener('orientationchange', viewportResize);
     window.addEventListener('pageshow', viewportResize);
     window.addEventListener('resize', viewportResize);
+    // Browser chrome and installed-app layout can change the stage without a window resize.
+    if (typeof ResizeObserver !== 'undefined') {
+      new ResizeObserver(() => this.onResize()).observe(this.container);
+    }
     viewportResize();
     document.addEventListener('visibilitychange', () => {
       this.adaptive?.interrupt();
@@ -328,15 +332,21 @@ export class Game implements UIHost {
 
   private lastViewportWidth = 0;
   private lastViewportHeight = 0;
-  private onResize(): void {
-    const w = this.container.clientWidth, h = this.container.clientHeight;
+  private onResize(force = false): void {
+    const w = Math.max(1, this.container.clientWidth), h = Math.max(1, this.container.clientHeight);
     const mobile = this.phoneBroadcast();
-    if (w === this.lastViewportWidth && h === this.lastViewportHeight && mobile === this.cam.mobileBroadcast) return;
+    const canvas = this.renderer.canvas;
+    const ratio = this.renderer.renderer.getPixelRatio();
+    const bufferMatches = Math.abs(canvas.width - Math.floor(w * ratio)) <= 1 &&
+      Math.abs(canvas.height - Math.floor(h * ratio)) <= 1;
+    const aspectMatches = Math.abs(this.cam.camera.aspect - w / h) < 0.00001;
+    if (!force && w === this.lastViewportWidth && h === this.lastViewportHeight &&
+        mobile === this.cam.mobileBroadcast && bufferMatches && aspectMatches) return;
     this.lastViewportWidth = w;
     this.lastViewportHeight = h;
     this.adaptive?.interrupt();
-    this.renderer.resize();
-    this.cam.setAspect(this.aspect());
+    if (force || !bufferMatches) this.renderer.resize();
+    this.cam.setAspect(w / h);
     this.cam.mobileBroadcast = mobile;
     this.menuFrameDirty = true;
   }
@@ -1267,13 +1277,15 @@ export class Game implements UIHost {
       this.container.appendChild(backdrop);
       this.menuBackdrop = backdrop;
     }
+    // Keep the original WebGL canvas visible below the opaque still frame. Safari may
+    // retain a stale compositing size when a WebGL surface is hidden and shown.
     backdrop.hidden = false;
-    source.style.visibility = 'hidden';
   }
   private releaseMenuBackdrop(): void {
     if (!this.menuBackdrop || this.menuBackdrop.hidden) return;
     this.menuBackdrop.hidden = true;
     this.renderer.canvas.style.visibility = '';
+    this.onResize(true);
   }
   private loop = (t: number): void => {
     requestAnimationFrame(this.loop);
@@ -1312,6 +1324,9 @@ export class Game implements UIHost {
     const staticMenu = this.mobileMenuIdle();
     if (!staticMenu) {
       this.releaseMenuBackdrop();
+      // Guard the real drawing buffer and projection, even if Safari did not dispatch
+      // a viewport event. No GPU reallocation when the dimensions already match.
+      this.onResize();
       this.menuFrameDirty = true;
     }
     // Frame-rate limiter: skip whole vsyncs so frames stay evenly paced (e.g. 72 fps on 144 Hz).

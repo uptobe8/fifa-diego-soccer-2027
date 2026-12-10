@@ -100,6 +100,31 @@ const fs=require('node:fs');
   const zoom=await p.evaluate(()=>{const c=window.__game.cam;return {mode:c.mode,distance:c.camera.position.distanceTo(c.aim),fov:c.camera.fov,height:c.camera.position.y,axis:c.camera.position.x-c.aim.x};});
   assert.ok(zoom.distance<44,'11v11 broadcast must be closer than the original gantry: '+JSON.stringify(zoom));
   assert.ok(zoom.height>=17,'Elevated camera '+JSON.stringify(zoom)); 
+  // Reproduce Safari's dynamic toolbar changing available height without a window resize.
+  // Validate real rendered proportions, not merely the existence of 22 players.
+  const geometry=async page=>page.evaluate(()=>{
+    const g=window.__game,c=g.renderer.canvas,cam=g.cam.camera,r=c.getBoundingClientRect();
+    const m=cam.projectionMatrix.elements;
+    return {cssWidth:r.width,cssHeight:r.height,bufferWidth:c.width,bufferHeight:c.height,
+      cameraAspect:cam.aspect,projectionAspect:m[5]/m[0],pixelAspect:(r.width/r.height)/(m[5]/m[0]),
+      canvasScale:(r.width/r.height)/(c.width/c.height)};
+  });
+  const checkGeometry=async page=>{
+    const z=await geometry(page);
+    assert.ok(Math.abs(z.pixelAspect-1)<0.012,'Distorted projection: '+JSON.stringify(z));
+    assert.ok(Math.abs(z.canvasScale-1)<0.012,'Stretched canvas: '+JSON.stringify(z));
+    return z;
+  };
+  const initialGeometry=await checkGeometry(p);
+  for(const height of [390,280]){
+    await p.evaluate(h=>document.documentElement.style.setProperty('--app-viewport-height',h+'px'),height);
+    await p.waitForFunction(h=>Math.abs(window.__game.cam.camera.aspect-window.__game.renderer.canvas.clientWidth/h)<0.012,{},{timeout:20000}).catch(()=>{});
+    await p.waitForTimeout(300);
+    const z=await checkGeometry(p);
+    console.log('LIVE_ASPECT_VERIFIED',JSON.stringify(z));
+    assert.equal(z.cssHeight,height);
+  }
+  console.log('MATCH_INITIAL_ASPECT',JSON.stringify(initialGeometry));
   const hud=await p.evaluate(()=>{
     const box=s=>{const el=document.querySelector(s),r=el.getBoundingClientRect();return {x:r.x,y:r.y,right:r.right,bottom:r.bottom};};
     return {radar:box('.minimap'),buttons:[...document.querySelectorAll('.touch .tb')].map(el=>{const r=el.getBoundingClientRect();return {x:r.x,y:r.y,right:r.right,bottom:r.bottom};}),pause:box('.touch-pause')};
@@ -120,6 +145,10 @@ const fs=require('node:fs');
     await p.waitForFunction(()=>!document.fullscreenElement);
     assert.match(await minimize.innerText(),/Instalar \/ pantalla completa/i);
     console.log('FULLSCREEN_EXIT_VERIFIED');
+    await p.locator('.pause [data-action=resume]').filter({visible:true}).tap();
+    await p.waitForFunction(()=>window.__game.state==='playing');
+    await p.waitForTimeout(500);
+    console.log('RESUMED_ASPECT_VERIFIED',JSON.stringify(await checkGeometry(p)));
   }
   // A second context with the fullscreen capability disabled reproduces the iPhone limitation.
   await p.close();
