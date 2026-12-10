@@ -154,6 +154,7 @@ export class Game implements UIHost {
         console.info(`${BRAND.name}: device class "${cls}" → ${this.settings.quality} quality`);
       }
       this.cam = new CameraRig(PITCH_PLACEHOLDER, this.aspect());
+      this.cam.mobileBroadcast = this.phoneBroadcast();
       this.cam.reduceMotion = this.settings.reduceMotion;
       Footballer.reduceMotion = this.settings.reduceMotion;
       document.documentElement.classList.toggle('reduce-motion', this.settings.reduceMotion); // for UI animations
@@ -288,10 +289,15 @@ export class Game implements UIHost {
     return Math.max(1, this.container.clientWidth) / Math.max(1, this.container.clientHeight);
   }
 
+  private phoneBroadcast(): boolean {
+    return matchMedia('(pointer: coarse)').matches && Math.min(screen.width, screen.height) < 600;
+  }
+
   private onResize(): void {
     this.adaptive?.interrupt();
     this.renderer.resize();
     this.cam.setAspect(this.aspect());
+    this.cam.mobileBroadcast = this.phoneBroadcast();
   }
 
   // ---------------------------------------------------------------------------

@@ -58,13 +58,17 @@ const fs=require('node:fs');
   await p.locator('.setup [data-action=back]').filter({visible:true}).click();
   await p.locator('.menu [data-action=play]').filter({visible:true}).click();
   await p.waitForFunction(()=>window.__game?.state==='playing',{},{timeout:180000});
+  const displayState=await p.evaluate(()=>({supported:document.fullscreenEnabled,active:!!document.fullscreenElement,mobile:window.__game.cam.mobileBroadcast}));
+  assert.equal(displayState.mobile,true);
+  if(displayState.supported)assert.equal(displayState.active,true,'Fullscreen should activate from the Play gesture');
+  console.log('AUTO_FULLSCREEN_VERIFIED',JSON.stringify(displayState));
   await p.waitForFunction(()=>window.__game?.characters&&window.__game?.surface,{},{timeout:120000});
   const result=await p.evaluate(()=>({state:window.__game.state,characters:!!window.__game.characters,surface:!!window.__game.surface,teams:window.__game.clubs.map(c=>c.short),format:window.__game.match.options.format,players:window.__game.match.world.players.length,homePlayers:window.__game.match.world.players.filter(p=>p.team===0).length,awayPlayers:window.__game.match.world.players.filter(p=>p.team===1).length}));
   assert.equal(result.format,'11v11');assert.equal(result.players,22);assert.equal(result.homePlayers,11);assert.equal(result.awayPlayers,11);assert.deepEqual(result.teams,['CATM','CRMA']);
   await p.waitForFunction(()=>window.__game?.cam?.mode==='broadcast'&&!window.__game.cam.cinematic,{},{timeout:120000});
   await p.waitForTimeout(1800);
   const zoom=await p.evaluate(()=>{const c=window.__game.cam;return {mode:c.mode,distance:c.camera.position.distanceTo(c.aim),fov:c.camera.fov,height:c.camera.position.y,axis:c.camera.position.x-c.aim.x};});
-  assert.ok(zoom.distance<54,'11v11 broadcast must be closer than the original gantry: '+JSON.stringify(zoom));
+  assert.ok(zoom.distance<44,'11v11 broadcast must be closer than the original gantry: '+JSON.stringify(zoom));
   assert.ok(zoom.height>=17,'Elevated camera '+JSON.stringify(zoom)); 
   const hud=await p.evaluate(()=>{
     const box=s=>{const el=document.querySelector(s),r=el.getBoundingClientRect();return {x:r.x,y:r.y,right:r.right,bottom:r.bottom};};
@@ -77,5 +81,15 @@ const fs=require('node:fs');
   await p.screenshot({path:'evidence/'+label+'-03-match.png',timeout:90000});
   assert.deepEqual(problems.filter(x=>!/GPU stall|swiftshader|WebGL.*performance/i.test(x)),[]);
   console.log('MATCH_VERIFIED',JSON.stringify(result),'TEAMS',132);
+  if(displayState.supported) {
+    await p.locator('.touch-pause').tap();
+    const minimize=p.locator('.pause [data-app-display]');
+    await minimize.waitFor({state:'visible'});
+    assert.match(await minimize.innerText(),/Salir de pantalla completa/i);
+    await minimize.click();
+    await p.waitForFunction(()=>!document.fullscreenElement);
+    assert.match(await minimize.innerText(),/Instalar \/ pantalla completa/i);
+    console.log('FULLSCREEN_EXIT_VERIFIED');
+  }
  }catch(e){console.error('FAIL',e,problems);await p.screenshot({path:'evidence/'+label+'-error.png',timeout:15000}).catch(()=>{});throw e;}finally{await b.close();}
 })().catch(e=>{console.error(e);process.exit(1);});

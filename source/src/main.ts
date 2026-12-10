@@ -17,6 +17,7 @@ import '@fontsource-variable/inter/wght-italic.css';
 import './ui/styles.css';
 import { Game } from './game/game';
 import { localizeSpanish } from './ui/es';
+import { setupAppDisplay } from './ui/appDisplay';
 
 const stage = document.getElementById('stage');
 const ui = document.getElementById('ui');
@@ -26,22 +27,4 @@ localizeSpanish(document.body);
 const game = new Game(stage, ui);
 void game.init();
 
-/** Fullscreen when supported; iOS Safari uses an installed standalone web app instead. */
-document.addEventListener('click', async (event) => {
-  const button = (event.target as Element | null)?.closest('[data-app-display]');
-  if (!button) return;
-  event.preventDefault();
-  const standalone = matchMedia('(display-mode: standalone)').matches || (navigator as Navigator & { standalone?: boolean }).standalone;
-  if (standalone) return;
-  if (document.fullscreenElement) { await document.exitFullscreen().catch(() => {}); return; }
-  const isiOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-  if (!isiOS && document.documentElement.requestFullscreen) {
-    try { await document.documentElement.requestFullscreen(); return; } catch { /* installation instructions below */ }
-  }
-  const dialog = document.createElement('dialog');
-  dialog.className = 'app-install-dialog';
-  dialog.innerHTML = '<h2>Jugar como aplicación</h2><p>En Safari del iPhone, instala el juego para que no aparezcan las barras de navegación:</p><ol><li>Pulsa Compartir.</li><li>Elige Añadir a pantalla de inicio y activa Abrir como app web si aparece.</li><li>Abre el icono FIFA Diego 2027 y gira el dispositivo.</li></ol><p>En otros navegadores, utiliza su opción de instalar aplicación si está disponible.</p><form method="dialog"><button class="btn primary">Cerrar</button></form>';
-  document.body.append(dialog);
-  dialog.addEventListener('close', () => dialog.remove(), { once: true });
-  dialog.showModal();
-});
+setupAppDisplay();

@@ -188,6 +188,9 @@ export class CameraRig {
   }
 
   /** Broadcast camera position for a target (shared with the intro so it lands exactly). */
+  /** Closer framing for phone-sized touch screens; desktop and small-sided modes stay unchanged. */
+  mobileBroadcast = false;
+
   private broadcastPos(out: THREE.Vector3): THREE.Vector3 {
     const p = this.pitch;
     const L2 = p.length / 2;
@@ -196,7 +199,7 @@ export class CameraRig {
     // Full-size football needs readable players, not a view scaled to the entire pitch.
     // Keep the 3v3 and 5v5 gantry exactly as shipped.
     if (p.length > 80) {
-      out.set(clamp(this.target.x, -L2 * 0.9, L2 * 0.9), 23, Math.min(39 + this.target.z * 0.65, l.sideBack - 2));
+      out.set(clamp(this.target.x, -L2 * 0.9, L2 * 0.9), 23, Math.min((this.mobileBroadcast ? 35 : 39) + this.target.z * 0.65, l.sideBack - 2));
       return out;
     }
     const dist = Math.min((p.width / 2 + 17) * scale * 0.95, l.sideBack - 2);
@@ -437,7 +440,7 @@ export class CameraRig {
           look.set(clamp(this.target.x, -L2 * (p.length > 80 ? 0.9 : 0.85), L2 * (p.length > 80 ? 0.9 : 0.85)), 0, this.target.z * (p.length > 80 ? 0.95 : 0.55));
           // Dynamic zoom: tighter when the play is compact around the ball, wider when it opens up
           // or the ball is moving fast (long passes / shots stay in frame).
-          const base = p.length > 80 ? 32 : 36;
+          const base = p.length > 80 ? (this.mobileBroadcast ? 30 : 32) : 36;
           let spread = 10;
           if (inp.players) {
             let lo = inp.ball.x,

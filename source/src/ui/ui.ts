@@ -866,6 +866,7 @@ export class UI {
         <button class="btn" data-action="settings">Settings</button>
         <button class="btn" data-action="howto">How to play</button>
         ${mode === 'practice' && this.tutorialActive ? '<button class="btn" data-action="tutRetry">Retry tutorial step</button><button class="btn" data-action="tutSkip">Skip tutorial step</button><button class="btn" data-action="tutRestart">Restart tutorial</button><button class="btn" data-action="tutExit">Exit tutorial</button>' : ''}
+        <button type="button" class="btn" data-app-display>Instalar / pantalla completa</button>
         <button class="btn" data-action="quit">Quit to menu</button>
       </nav>
     </div></div>`),
