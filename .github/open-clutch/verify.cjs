@@ -16,7 +16,11 @@ const fs=require('node:fs');
   assert.equal(await p.locator('html').getAttribute('lang'),'es');
   assert.match(await setup.innerText(),/Equipos y opciones/);
   assert.equal(await p.evaluate(()=>window.__game.settings.format),'11v11','Legacy default 5v5 must migrate to 11v11');
-  assert.match(await p.locator('.menu [data-action=play]').filter({visible:true}).innerText(),/11 contra 11 · 22 jugadores/);
+  const play=p.locator('.menu [data-action=play]').filter({visible:true});
+  // The format subtitle is intentionally hidden by the compact landscape CSS; check its content
+  // separately from the visible button, and verify the actual 22-player match below.
+  assert.match(await play.innerText(),/jugar partido/i);
+  assert.match(await play.locator('small').textContent(),/11 contra 11 · 22 jugadores/);
   await p.screenshot({path:'evidence/'+label+'-01-menu.png',timeout:90000});
   await p.locator('.menu [data-action=settings]').filter({visible:true}).click();
   await p.locator('[data-action=tab][data-v=audio]').filter({visible:true}).click();
