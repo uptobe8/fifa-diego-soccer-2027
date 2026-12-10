@@ -50,6 +50,9 @@ export interface UIHost {
   settings: Settings;
   startMatch(mode: GameMode): void;
   startOnline(invite?: string): void;
+  openManagement?(mode:'career'|'league'|'ultimate'):void;
+  continueManagement?():void;
+  readonly managementActive?:boolean;
   readonly onlineMatch?: boolean;
   readonly canEditSubstitutions?: boolean;
   editTeamLineup(side:'home'|'away'):void;
@@ -302,6 +305,7 @@ export class UI {
       <nav class="menu-nav">
         <button class="btn primary big" data-action="play">Jugar partido<small>${s.format === '11v11' ? '11 contra 11 · 22 jugadores' : s.format === '5v5' ? '5 contra 5 · 10 jugadores' : '3 contra 3 · 6 jugadores'} · ${cap(s.difficulty)} · ${s.minutes} min</small></button>
         ${this.cupMenuButton()}
+        <div class="menu-row management-menu"><button class="btn" data-action="career">Modo carrera</button><button class="btn" data-action="ultimate">Ultimate Team</button><button class="btn" data-action="league">Ligas</button></div>
         <div class="menu-row">
           <button class="btn" data-action="setup">Teams &amp; options</button>
           <button class="btn" data-action="penalties">Penalty shootout</button>
@@ -945,7 +949,7 @@ export class UI {
           ? cup.next === 'penalties'
             ? '<button class="btn primary center" data-action="cupPlay">Take the penalty shootout</button>'
             : '<button class="btn primary center" data-action="cup">Continue the cup</button><button class="btn center" data-action="quit">Main menu</button>'
-          : '<button class="btn primary center" data-action="restart">Rematch</button><button class="btn center" data-action="changeTeams">Change teams</button><button class="btn center" data-action="quit">Main menu</button>'
+          : this.host.managementActive ? '<button class="btn primary center" data-action="managementContinue">Continuar competición</button><button class="btn center" data-action="quit">Menú principal</button>' : '<button class="btn primary center" data-action="restart">Rematch</button><button class="btn center" data-action="changeTeams">Change teams</button><button class="btn center" data-action="quit">Main menu</button>'
       }</div>
     </div></div>`),
     );
@@ -1035,6 +1039,10 @@ export class UI {
       case 'lineupHome': this.host.editTeamLineup('home');break;
       case 'lineupAway': this.host.editTeamLineup('away');break;
       case 'substitutions': this.host.openSubstitutions();break;
+      case 'career': this.host.openManagement?.('career');break;
+      case 'ultimate': this.host.openManagement?.('ultimate');break;
+      case 'league': this.host.openManagement?.('league');break;
+      case 'managementContinue': this.host.continueManagement?.();break;
       case 'online':
         this.host.startOnline(new URLSearchParams(location.search).get('sala') ?? '');
         break;

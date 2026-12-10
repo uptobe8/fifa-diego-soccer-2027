@@ -27,20 +27,21 @@ import { DEFAULT_SETTINGS, sanitizeSettings, type Settings } from './settings';
 import { parseProgress, type PlayerProgress } from './progress';
 import { STORAGE_KEYS, forget, isRecord, readJson, writeJson } from './storage';
 import { parseCupRecord, type CupRecord } from './tournament/record';
+import { parseManagement,type ManagementState } from './management';
 
 /** Identifies an export file. Brand-neutral and permanent, so files from before a rename still import. */
 export const SAVE_FORMAT = 'football-game-save';
 /** Export file version. A newer file is refused with a clear message rather than misread. */
 export const SAVE_VERSION = 1;
 /** Real exports are a few kilobytes; anything near this is not a save file. */
-export const MAX_IMPORT_BYTES = 256 * 1024;
+export const MAX_IMPORT_BYTES = 1024 * 1024;
 
 /** The export file's shape (see the module comment for an example). */
 export interface SaveFile {
   format: typeof SAVE_FORMAT;
   version: typeof SAVE_VERSION;
   exportedAt: string;
-  data: { settings?: Partial<Settings>; progress?: PlayerProgress; tournament?: CupRecord };
+  data: { settings?: Partial<Settings>; progress?: PlayerProgress; tournament?: CupRecord; management?: ManagementState };
 }
 
 /** The current saved data as an export file (pretty-printed so people can read it). */
@@ -52,6 +53,8 @@ export function exportSaveData(now = new Date()): string {
   if (progress) file.data.progress = progress;
   const cup = parseCupRecord(readJson(STORAGE_KEYS.tournament));
   if (cup && (cup.active || cup.history.length)) file.data.tournament = cup;
+  const management=parseManagement(readJson(STORAGE_KEYS.management));
+  if(management&&(management.career||management.league||management.ultimate))file.data.management=management;
   return JSON.stringify(file, null, 2);
 }
 
@@ -73,7 +76,7 @@ export function readSaveFile(text: string): ImportResult {
   if (!isRecord(raw) || raw.format !== SAVE_FORMAT) return { ok: false, error: 'That file isn’t a saved-data file from this game.' };
   if (typeof raw.version !== 'number' || raw.version > SAVE_VERSION) return { ok: false, error: 'That file comes from a newer version of the game.' };
   if (raw.version !== SAVE_VERSION || !isRecord(raw.data)) return { ok: false, error: 'That saved-data file is damaged.' };
-  const known = new Set(['settings', 'progress', 'tournament']);
+  const known = new Set(['settings', 'progress', 'tournament','management']);
   if (Object.keys(raw.data).some((k) => !known.has(k))) return { ok: false, error: 'That saved-data file contains unexpected data.' };
   const file: SaveFile = {
     format: SAVE_FORMAT,
@@ -97,11 +100,13 @@ export function readSaveFile(text: string): ImportResult {
     if (!cup) return { ok: false, error: 'The tournament in that file is damaged.' };
     file.data.tournament = cup;
   }
-  if (!file.data.settings && !file.data.progress && !file.data.tournament) return { ok: false, error: 'That saved-data file is empty.' };
+  if(raw.data.management!==undefined){const modes=parseManagement(raw.data.management);if(!modes)return {ok:false,error:'Los datos de competición están dañados.'};file.data.management=modes;}
+  if (!file.data.settings && !file.data.progress && !file.data.tournament && !file.data.management) return { ok: false, error: 'That saved-data file is empty.' };
   const p = file.data.progress;
   const summary = [
     file.data.settings ? 'settings' : null,
     file.data.tournament ? 'the XI Nations Cup' : null,
+    file.data.management ? 'carrera, ligas y Ultimate Team' : null,
     p
       ? `${p.stats.played} match${p.stats.played === 1 ? '' : 'es'} and ${Object.keys(p.achievements).length} achievement${Object.keys(p.achievements).length === 1 ? '' : 's'}`
       : null,
@@ -115,12 +120,14 @@ export function applySaveFile(file: SaveFile): void {
   if (file.data.settings) writeJson(STORAGE_KEYS.settings, { ...structuredClone(DEFAULT_SETTINGS), ...file.data.settings });
   if (file.data.progress) writeJson(STORAGE_KEYS.progress, file.data.progress);
   if (file.data.tournament) writeJson(STORAGE_KEYS.tournament, file.data.tournament);
+  if(file.data.management)writeJson(STORAGE_KEYS.management,file.data.management);
 }
 
 /** Forget statistics, match history, achievements and the XI Nations Cup (settings stay). */
 export function resetProgress(): void {
   forget(STORAGE_KEYS.progress);
   forget(STORAGE_KEYS.tournament);
+  forget(STORAGE_KEYS.management);
 }
 
 /** Forget everything the game has saved in this browser: settings, progress, developer tuning and recovery copies. */

@@ -80,6 +80,7 @@ export class Management{
  state:ManagementState;
  constructor(saved?:unknown,private persist:(state:ManagementState)=>void=()=>{}){this.state=parseManagement(saved)??empty();}
  private save(){this.persist(this.state);}
+ reset(mode:ManagementMode):void{this.state[mode]=null;this.save();}
  createLeague(team:string){this.state.league=newLeague(team);this.save();}
  createCareer(team:string){this.state.career={...newLeague(team),budget:30000,moves:{},xp:{},lineups:{},transfers:[]};this.save();}
  createUltimate(team:string){if(!clubSet.has(team))throw Error('Club no disponible');const pool=rosterFor(team)?.players??[];const starters=chooseLineup(pool,rolesFor('11v11'));const chosen=[...starters,...pool.filter(p=>!starters.some(s=>s.id===p.id))].slice(0,18);const owned=chosen.map(p=>catalogue().find(q=>q.player.id===p.id)?.key).filter((k):k is string=>!!k);this.state.ultimate={team,coins:2000,owned:[...new Set(owned)],lineups:{},played:0,won:0,drawn:0,lost:0,goals:0,claimed:[],history:[]};this.save();}
@@ -142,7 +143,7 @@ export class Management{
  record(t:Ticket,ours:number,theirs:number,participants:string[]):boolean{
   const next=this.next(t.mode);if(!next||next.id!==t.id||next.team!==t.team||next.opponent!==t.opponent||!int(ours,0,1000)||!int(theirs,0,1000))return false;
   if(t.mode==='ultimate'){const u=this.state.ultimate!;u.played++;if(ours>theirs)u.won++;else if(ours===theirs)u.drawn++;else u.lost++;u.goals+=ours;u.coins+=100+Math.min(ours,10)*20+(ours>theirs?250:ours===theirs?100:0);u.history.unshift({opponent:t.opponent,score:[ours,theirs]});u.history=u.history.slice(0,20);this.save();return true;}
-  const l=this.league(t.mode)!;const d=this.division(t.mode),round=t.round-1;const f=l.rounds[d][round].find(f=>f.id===t.id)!;
+  const l=this.league(t.mode)!;const d=this.division(t.mode),round=next.round-1;const f=l.rounds[d][round].find(f=>f.id===t.id)!;
   f.score=next.home?[ours,theirs]:[theirs,ours];const total=l.rounds[d].length;const last=!this.next(t.mode);
   for(let i=0;i<l.rounds.length;i++){const limit=last?l.rounds[i].length:Math.floor((round+1)*l.rounds[i].length/total);for(let j=0;j<limit;j++)for(const other of l.rounds[i][j])this.simulate(other,t.mode);}
   if(t.mode==='career'){const c=this.state.career!;c.budget+=150+(ours>theirs?600:ours===theirs?250:0);const ids=new Set(this.squad('career').map(p=>p.id));for(const id of new Set(participants))if(ids.has(id))c.xp[id]=Math.min(10000,(c.xp[id]??0)+(ours>theirs?2:1));}

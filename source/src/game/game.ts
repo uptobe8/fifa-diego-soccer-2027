@@ -16,6 +16,8 @@ import { loadProgress, recordCupMilestone, recordMatch, recordTutorialCompleted,
 import { achievementById, type AchievementId } from './achievements';
 import { TeamIdentity } from '../sim/teams';
 import { rosterFor } from '../sim/rosters';
+import { loadManagement,type ManagementMode,type Ticket } from './management';
+import { openManagementDialog } from '../ui/managementDialog';
 import { editLineup, editSubstitutions } from '../ui/rosterDialog';
 import type { MatchFormat } from '../sim/config';
 import { NATIONS, CLUBS, ALL_TEAMS, nationByCode } from '../sim/nations';
@@ -72,6 +74,19 @@ export class Game implements UIHost {
   private input!: InputManager;
   private ui: UI;
   private match: Match | null = null;
+  readonly management=loadManagement();
+  private managementTicket:Ticket|null=null;
+  private managementRecorded=false;
+  get managementActive():boolean{return this.managementTicket!==null;}
+  openManagement(mode:ManagementMode):void{if(this.state!=='menu')return;openManagementDialog(this.management,mode,this.settings.format,this.settings.homeTeam,()=>this.playManagement(mode));}
+  continueManagement():void{const mode=this.managementTicket?.mode;if(!mode)return;this.quitToMenu();this.openManagement(mode);}
+  private playManagement(mode:ManagementMode):void{
+    const t=this.management.next(mode);if(!t||this.state!=='menu')return;
+    const home=nationByCode(t.team),away=nationByCode(t.opponent);if(!home||!away)return;
+    this.managementTicket=t;this.managementRecorded=false;this.cupMatch=null;this.launchTeams=[home,away];
+    const s=this.settings;this.audio.unlock();this.applyVolumes();this.audio.startCrowd();
+    this.launch({mode:'match',format:s.format,difficulty:s.difficulty,duration:s.minutes*60,replays:s.replays,autoSwitch:s.autoSwitch,seed:Math.floor(Math.random()*1e9)});
+  }
   private lineupChoices: Record<string,string[]> = {};
   private renderedRosterVersion = -1;
   editTeamLineup(side:'home'|'away'):void {
@@ -419,8 +434,9 @@ export class Game implements UIHost {
     this.attract = attract;
     this.clubs = clubs;
     this.mode = opts.mode;
-    const rosters:MatchOptions['rosters']=attract ? [[],[]] : [rosterFor(clubs[0].short)?.players??[],rosterFor(clubs[1].short)?.players??[]];
-    const lineupIds:MatchOptions['lineupIds']=this.onlineMatch||attract||opts.mode!=='match'?[[],[]]:[this.chosenLineup(clubs[0].short,opts.format),this.chosenLineup(clubs[1].short,opts.format)];
+    const mt=attract?null:this.managementTicket;
+    const rosters:MatchOptions['rosters']=mt?[this.management.squad(mt.mode),this.management.rival(mt.mode,mt.opponent)]:attract ? [[],[]] : [rosterFor(clubs[0].short)?.players??[],rosterFor(clubs[1].short)?.players??[]];
+    const lineupIds:MatchOptions['lineupIds']=mt?[this.management.lineup(mt.mode,opts.format),[]]:this.onlineMatch||attract||opts.mode!=='match'?[[],[]]:[this.chosenLineup(clubs[0].short,opts.format),this.chosenLineup(clubs[1].short,opts.format)];
     const m = new Match({ ...opts, rosters,lineupIds,teamNames: [clubs[0].name, clubs[1].name] });
     this.match = m;
     this.renderedRosterVersion=m.rosterVersion;
@@ -515,6 +531,7 @@ export class Game implements UIHost {
   }
 
   startMatch(mode: GameMode): void {
+    this.managementTicket=null;this.managementRecorded=false;
     this.launchTeams = null;
     this.cupMatch = null;
     this.audio.unlock();
@@ -538,6 +555,7 @@ export class Game implements UIHost {
   }
 
   startTutorial(): void {
+    this.managementTicket=null;this.managementRecorded=false;
     this.launchTeams = null;
     this.cupMatch = null;
     this.launch({ mode: 'practice', format: '5v5', difficulty: 'easy', duration: 9999, replays: false, autoSwitch: true, seed: 1 });
@@ -584,6 +602,7 @@ export class Game implements UIHost {
   }
 
   restart(): void {
+    if(this.managementTicket&&this.managementRecorded){this.continueManagement();return;}
     if (this.onlineMatch) { this.quitToMenu();this.startOnline();return; }
     if (!this.lastMatchOptions) return;
     const o = { ...this.lastMatchOptions, seed: Math.floor(Math.random() * 1e9) };
@@ -678,6 +697,7 @@ export class Game implements UIHost {
    * human side. If that fixture just ended level in a knockout round, this is its penalty shootout.
    */
   playCupMatch(): void {
+    this.managementTicket=null;this.managementRecorded=false;
     const t = this.cup.active;
     const f = t ? nextPlayerFixture(t) : null;
     if (!t || !f) return;
@@ -749,6 +769,7 @@ export class Game implements UIHost {
   }
 
   quitToMenu(): void {
+    this.managementTicket=null;this.managementRecorded=false;
     this.online?.close();this.online=null;this.onlineEvents=[];
     this.ui.clearPauseContext();
     this.ui.showHud(false, false);
@@ -1037,6 +1058,7 @@ export class Game implements UIHost {
    */
   private recordFinishedMatch(m: Match): string[] {
     if (!this.matchId || this.attract) return [];
+    if(this.managementTicket&&!this.managementRecorded){const ids=m.world.players.filter(p=>p.team===0&&p.rosterId!==null).map(p=>p.rosterId!);this.managementRecorded=this.management.record(this.managementTicket,m.score[0],m.score[1],ids);}
     const seat=this.onlineMatch?this.online?.seat??0:0;
     const summary = summariseMatch(m, { id: this.matchId, team: this.clubs[seat].short, opponent: this.clubs[1-seat].short, finishedAt: new Date(),seat,online:this.onlineMatch });
     this.matchId = null;
