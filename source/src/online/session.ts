@@ -52,7 +52,7 @@ export class OnlineSession {
    if(p.type==='ended'){this.close(false);this.onEnd(String(p.reason||'Partido finalizado.'));}
   });
   w.addEventListener('close',e=>{if(this.ws!==w)return;this.ws=null;this.connected=false;this.peer=false;this.remoteInput=emptyInput();this.voice?.disconnected();if(this.closed)return;
-   if(this.spectator&&(e.code===4003||e.code===4000)){this.close(false);this.onEnd('La invitación de espectador ha caducado o se ha revocado.');return;}
+   if(this.spectator&&(e.code===4003||e.code===4000||this.started)){this.close(false);this.onEnd('La invitación de espectador ha caducado o se ha revocado.');return;}
    if(!this.started&&!this.lobby){this.message('No se pudo acceder: sala inexistente, ocupada o sin conexión.');this.dialog?.querySelectorAll<HTMLButtonElement>('.online-entry button').forEach(b=>b.disabled=false);return;}
    if(++this.retries<=12){this.message('Reconectando…');this.retry=window.setTimeout(()=>this.openSocket(),2000);}else{this.close(false);this.onEnd('No se ha podido recuperar la conexión.');}
   });

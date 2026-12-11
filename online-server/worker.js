@@ -60,7 +60,7 @@ export class Room {
   if(now-rate.t>1000){rate.t=now;rate.n=0;}if(++rate.n>100){ws.close(1008,'Exceso de mensajes');return;}this.rate.set(ws,rate);
   let p;try{p=JSON.parse(raw);}catch{return;}if(!p||typeof p.type!=='string')return;
   if(p.type==='spectator-invite'&&i===0){if(!r.spectatorKey){r.spectatorKey=Array.from(crypto.getRandomValues(new Uint8Array(16)),v=>v.toString(16).padStart(2,'0')).join('');await this.save();}this.send(ws,{type:'spectator-invite',key:r.spectatorKey});return;}
-  if(p.type==='spectator-revoke'&&i===0){r.spectatorKey=null;await this.save();for(const w of this.sockets())if(this.seat(w)===2)w.close(4003,'Invitación revocada');this.send(ws,{type:'spectator-revoked'});return;}
+  if(p.type==='spectator-revoke'&&i===0){r.spectatorKey=null;await this.save();for(const w of this.sockets())if(this.seat(w)===2){this.send(w,{type:'ended',reason:'El anfitrión ha revocado la invitación de espectador.'});w.close(4003,'Invitación revocada');}this.send(ws,{type:'spectator-revoked'});return;}
   if(p.type==='select'&&!r.started&&teamPattern.test(p.team||'')){
    r.teams[i]=p.team;r.ready[i]=false;await this.save();this.broadcast(this.lobby());return;
   }
