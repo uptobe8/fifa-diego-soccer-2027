@@ -21,6 +21,7 @@ jobs:
           npm ci
           npx vitest run tests/var.test.ts
           npm run build
+      - run: node online-server/tests/live-spectator.mjs
       - run: |
           npm install --no-save playwright
           npx playwright install --with-deps chromium
