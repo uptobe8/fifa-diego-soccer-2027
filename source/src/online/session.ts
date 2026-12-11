@@ -22,8 +22,8 @@ export class OnlineSession {
   select.addEventListener('change',()=>{this.team=select.value;this.send({type:'select',team:this.team});});
   d.addEventListener('cancel',e=>{e.preventDefault();this.close();});
   d.addEventListener('click',e=>{const a=(e.target as Element).closest<HTMLElement>('[data-online]')?.dataset.online;
-   if(a==='create')this.connect(newCode(),0);
-   if(a==='join'){const code=d.querySelector<HTMLInputElement>('[data-online-code]')!.value.trim().toUpperCase();if(!/^[A-HJ-NP-Z2-9]{8}$/.test(code)){this.message('Introduce un código válido de 8 caracteres.');return;}this.connect(code,1);}
+   if(a==='create'){this.spectator=false;this.invite='';this.connect(newCode(),0);}
+   if(a==='join'){const code=d.querySelector<HTMLInputElement>('[data-online-code]')!.value.trim().toUpperCase();if(!/^[A-HJ-NP-Z2-9]{8}$/.test(code)){this.message('Introduce un código válido de 8 caracteres.');return;}this.spectator=false;this.invite='';this.connect(code,1);}
    if(a==='watch'){const v=d.querySelector<HTMLInputElement>('[data-online-watch]')!.value.trim();const match=/^([A-HJ-NP-Z2-9]{8})\.([a-f0-9]{32})$/.exec(v);if(!match){this.message('Introduce la invitación completa de espectador.');return;}this.spectator=true;this.invite=match[2];this.connect(match[1],1);}
    if(a==='inviteWatch')this.send({type:'spectator-invite'});
    if(a==='cancel')this.close();

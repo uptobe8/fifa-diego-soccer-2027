@@ -508,7 +508,7 @@ export class Match {
       // There is no substitute keeper, so a keeper is never sent off (documented simplification).
       if (off.isGK && sanction === 'red') sanction = (this.cards.get(off.id)?.yellow ?? 0) >= 1 ? 'none' : 'yellow';
       const restart: RestartInfo = { type, team: victimTeam, x, z, takerId: -1 };
-      if(this.options.mode==='match'){const frame=freezeFrame(w.players,w.ball.pos,this.pitch.length,this.pitch.width);this.addReview({kind:pen?'penalty':'foul',minute:Math.floor(this.minute),name:off.name,team:off.team,frame,players:frame.players,point:{x:e.x,z:e.z},decision:(pen?'Penalti':'Falta')+' · '+(sanction==='red'?'Tarjeta roja':sanction==='yellow'?'Tarjeta amarilla':'Sin tarjeta')});}
+      if(this.options.mode==='match'){const frame=freezeFrame(w.players,w.ball.pos,this.pitch.length,this.pitch.width);this.addReview({kind:pen?'penalty':'foul',minute:Math.floor(this.minute),name:off.name,team:off.team,frame,players:frame.players,point:{x:e.x,z:e.z},decision:(pen?'Penalti':'Falta detectada')+' · '+(sanction==='red'?'Roja según criterio del motor':sanction==='yellow'?'Amarilla según criterio del motor':'Sin tarjeta prevista')});}
       const text = `${pen ? 'Penalty' : 'Free kick'} to ${this.teamName(victimTeam)} — foul by ${off.name}`;
       // Law 5.3: play on when stopping play would punish the fouled team. Not for penalty-area fouls here.
       if (!pen && this.rules.advantage && this.advantageAvailable(victimTeam)) {

@@ -1546,7 +1546,8 @@ export class Game implements UIHost {
       const snapshot=online.takeSnapshot();
       if(snapshot && validSnapshot(snapshot,m.world.players.length)){
         this.prev.copyFrom(this.cur);
-        applySnapshot(m,this.cur,snapshot,online.spectator?null:1);
+        const previousPhase=m.phase;applySnapshot(m,this.cur,snapshot,online.spectator?null:1);
+        if(online.spectator&&previousPhase!=='fullTime'&&m.phase==='fullTime'&&this.fullTimeTimer<0)this.fullTimeTimer=1;
         if(!this.onlineReceivedAt || snapshot.events.some(e=>e.name==='cut'))this.prev.copyFrom(this.cur);
         this.onlineReceivedAt=performance.now();
       }
