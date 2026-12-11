@@ -12,6 +12,7 @@ import { AI_PROFILES, BALL, Difficulty, GameMode, MatchFormat, PITCHES, PLAYERS_
 import { World, WorldEvents } from './world';
 import { Anim, KickRequest, Player, PlayerCommand, emptyCommand } from './player';
 import { TeamBrain } from './ai/teamBrain';
+import { freezeFrame,freezeOffside,offsideReview,type OffsideEvidence,type Review } from './var';
 import { IndividualStats,Drill,tacticalFormation,tacticalProfile,defaultTactics,type TacticalPlan,type DrillType } from './development';
 import { Situation } from './ai/situation';
 import { RestartInfo, RestartType, TacticalContext } from './ai/tactics';
@@ -184,6 +185,9 @@ export class Match {
   readonly brains: [TeamBrain, TeamBrain];
   readonly stats: [TeamStats, TeamStats] = [newStats(), newStats()];
   readonly individual=new IndividualStats();
+  readonly reviews:Review[]=[];
+  private offsideEvidence:OffsideEvidence|null=null;
+  private addReview(review:Review):void{this.reviews.push(review);if(this.reviews.length>20)this.reviews.shift();}
   readonly drill:Drill|null;
   private drillShotAt=-Infinity;
   readonly score: [number, number] = [0, 0];
@@ -504,6 +508,7 @@ export class Match {
       // There is no substitute keeper, so a keeper is never sent off (documented simplification).
       if (off.isGK && sanction === 'red') sanction = (this.cards.get(off.id)?.yellow ?? 0) >= 1 ? 'none' : 'yellow';
       const restart: RestartInfo = { type, team: victimTeam, x, z, takerId: -1 };
+      if(this.options.mode==='match'){const frame=freezeFrame(w.players,w.ball.pos,this.pitch.length,this.pitch.width);this.addReview({kind:pen?'penalty':'foul',minute:Math.floor(this.minute),name:off.name,team:off.team,frame,players:frame.players,point:{x:e.x,z:e.z},decision:(pen?'Penalti':'Falta')+' · '+(sanction==='red'?'Tarjeta roja':sanction==='yellow'?'Tarjeta amarilla':'Sin tarjeta')});}
       const text = `${pen ? 'Penalty' : 'Free kick'} to ${this.teamName(victimTeam)} — foul by ${off.name}`;
       // Law 5.3: play on when stopping play would punish the fouled team. Not for penalty-area fouls here.
       if (!pen && this.rules.advantage && this.advantageAvailable(victimTeam)) {
@@ -613,6 +618,7 @@ export class Match {
     const w = this.world;
     const dir = w.attackDir(toucher.team);
     this.offsideTeam = toucher.team;
+    this.offsideEvidence=freezeOffside(w.players,toucher,w.ball.pos,dir,this.pitch.length,this.pitch.width);
     this.offsideCandidates.clear();
     for (const q of w.players) {
       if (q.team !== toucher.team || q.id === toucher.id || q.sentOff) continue;
@@ -622,6 +628,7 @@ export class Match {
 
   private offsideOffence(p: Player): void {
     const def: TeamId = p.team === 0 ? 1 : 0;
+    if(this.offsideEvidence){const review=offsideReview(this.offsideEvidence,p.id,p.name,Math.floor(this.minute));if(review)this.addReview(review);}
     this.events.emit('offside', { playerId: p.id, team: p.team });
     this.officials.flag('offside', p.pos.x, p.pos.x, p.pos.z, 2.2);
     this.stopPlay(

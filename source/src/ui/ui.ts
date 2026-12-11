@@ -52,6 +52,8 @@ export interface UIHost {
   openTraining?():void;
   openTactics?():void;
   openIndividual?():void;
+  openVar?():void;
+  readonly spectating?:boolean;
   readonly canEditTactics?:boolean;
   startOnline(invite?: string): void;
   openManagement?(mode:'career'|'league'|'ultimate'):void;
@@ -889,7 +891,7 @@ export class UI {
       <nav>
         <button class="btn primary" data-action="resume">Resume</button>
         ${this.host.onlineMatch ? '' : `<button class="btn" data-action="restart">Restart ${mode === 'penalties' ? 'shootout' : mode === 'practice' ? 'practice' : 'match'}</button>`}
-        ${mode==='match'?'<button class="btn" data-action="individualStats">Estadísticas individuales</button>':''}
+        ${mode==='match'?'<button class="btn" data-action="individualStats">Estadísticas individuales</button><button class="btn" data-action="varReview">VAR · Revisar jugadas</button>':''}
         ${mode==='match'&&this.host.canEditTactics?'<button class="btn" data-action="tactics">Tácticas</button>':''}
         ${this.host.canEditSubstitutions ? '<button class="btn" data-action="substitutions">Cambios</button>' : ''}
         <button class="btn" data-action="settings">Settings</button>
@@ -947,7 +949,7 @@ export class UI {
       <div class="big-score">${flagImg(teams[0])}<span>${teams[0].short}</span><span class="n">${score[0]}</span><span style="opacity:.4">–</span><span class="n">${score[1]}</span><span>${teams[1].short}</span>${flagImg(teams[1])}</div>
       ${goalTimeline(goals, teams)}
       ${statsRows}
-      ${mode==='match'?'<button class="btn" data-action="individualStats">Estadísticas individuales</button>':''}
+      ${mode==='match'?'<button class="btn" data-action="individualStats">Estadísticas individuales</button><button class="btn" data-action="varReview">VAR · Revisar jugadas</button>':''}
       ${unlocked.length ? `<ul class="ft-achievements" aria-label="Achievements unlocked">${unlocked.map((n) => `<li><span aria-hidden="true">★</span> Achievement unlocked: <b>${escapeHtml(n)}</b></li>`).join('')}</ul>` : ''}
       ${mode === 'match' ? nextStepHint(winner, difficulty) : ''}
       ${cup ? `<p class="cup-note" role="status">${escapeHtml(cup.note)}</p>` : ''}
@@ -956,7 +958,7 @@ export class UI {
           ? cup.next === 'penalties'
             ? '<button class="btn primary center" data-action="cupPlay">Take the penalty shootout</button>'
             : '<button class="btn primary center" data-action="cup">Continue the cup</button><button class="btn center" data-action="quit">Main menu</button>'
-          : this.host.managementActive ? '<button class="btn primary center" data-action="managementContinue">Continuar competición</button><button class="btn center" data-action="quit">Menú principal</button>' : '<button class="btn primary center" data-action="restart">Rematch</button><button class="btn center" data-action="changeTeams">Change teams</button><button class="btn center" data-action="quit">Main menu</button>'
+          : this.host.spectating ? '<button class="btn primary center" data-action="quit">Salir de espectador</button>' : this.host.managementActive ? '<button class="btn primary center" data-action="managementContinue">Continuar competición</button><button class="btn center" data-action="quit">Menú principal</button>' : '<button class="btn primary center" data-action="restart">Rematch</button><button class="btn center" data-action="changeTeams">Change teams</button><button class="btn center" data-action="quit">Main menu</button>'
       }</div>
     </div></div>`),
     );
@@ -1056,6 +1058,7 @@ export class UI {
       case 'play':
         this.host.startMatch('match');
         break;
+      case 'varReview': this.host.openVar?.();break;
       case 'individualStats': this.host.openIndividual?.();break;
       case 'tactics': this.host.openTactics?.();break;
       case 'practice':

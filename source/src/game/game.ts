@@ -17,6 +17,7 @@ import { achievementById, type AchievementId } from './achievements';
 import { TeamIdentity } from '../sim/teams';
 import { rosterFor } from '../sim/rosters';
 import { defaultTactics,drills,tacticalFormation,type DrillType,type TacticalPlan } from '../sim/development';
+import { openVarDialog } from '../ui/varDialog';
 import { openTraining,openTacticalDialog,openIndividualStats } from '../ui/developmentDialog';
 import { loadManagement,type ManagementMode,type Ticket } from './management';
 import { openManagementDialog } from '../ui/managementDialog';
@@ -81,6 +82,8 @@ export class Game implements UIHost {
   private drillHudKey='';
   get canEditTactics():boolean{return !this.onlineMatch&&(this.state==='menu'||this.mode==='match');}
   openTactics():void{if(!this.canEditTactics)return;const format=this.state==='paused'&&this.match?this.match.options.format:this.settings.format;openTacticalDialog(format,this.settings.tactics,(value:TacticalPlan)=>{this.settings.tactics=value;saveSettings(this.settings);if(this.state==='paused'&&this.match)this.match.applyTactics(0,value);},this.state==='paused');}
+  get spectating():boolean{return !!this.online?.spectator&&this.onlineMatch;}
+  openVar():void{if(this.match&&!this.attract)openVarDialog(this.match.reviews,[this.clubs[0].name,this.clubs[1].name]);}
   openIndividual():void{if(this.match&&!this.attract)openIndividualStats(this.match.individual.rows(),[this.clubs[0].name,this.clubs[1].name]);}
   openTraining():void{if(this.state==='menu')openTraining(type=>this.startDrill(type));}
   private startDrill(type:DrillType|null):void{
@@ -145,9 +148,9 @@ export class Game implements UIHost {
     this.launchTeams=[a,b];this.cupMatch=null;
     this.audio.unlock();this.applyVolumes();this.audio.startCrowd();
     this.launch({mode:'match',format:c.format,difficulty:'medium',duration:c.duration,seed:c.seed,replays:false,autoSwitch:true,twoHumans:this.online.seat===0});
-    this.matchId='online-'+this.online.code+'-'+c.seed;this.cam.cinematic=null;this.cam.cut();this.ui.hideLineups();
+    this.matchId=this.spectating?null:'online-'+this.online.code+'-'+c.seed;if(this.spectating){this.input.gameplayActive=false;this.input.touch?.show(false);}this.cam.cinematic=null;this.cam.cut();this.ui.hideLineups();
     if(this.online.seat===0 && this.match){for(const name of eventNames)this.match.events.on(name,payload=>{this.onlineEvents.push({name,payload});});}
-    this.ui.toast('Partido online · '+(this.online.seat===0?a.name:b.name),3);
+    this.ui.toast(this.spectating?'Espectador · Solo lectura':'Partido online · '+(this.online.seat===0?a.name:b.name),3);
   }
   private view: MatchView | null = null;
   private clubs: [TeamIdentity, TeamIdentity] = [NATIONS[0], NATIONS[1]];
@@ -611,7 +614,7 @@ export class Game implements UIHost {
     this.buildMatch(opts, this.launchTeams ?? [nationByCode(this.settings.homeTeam) ?? NATIONS[0], nationByCode(this.settings.awayTeam) ?? NATIONS[1]], false);
     this.matchId = opts.mode === 'match' || opts.mode === 'penalties' ? `${Date.now().toString(36)}-${opts.seed}` : null;
     this.state = 'playing';
-    this.input.gameplayActive = true;
+    this.input.gameplayActive = !this.spectating;
     this.ui.showHud(true, this.settings.minimap && opts.mode !== 'penalties');
     // A match that starts while a phone is upright starts paused, behind the rotate screen.
     if (this.orientation?.isBlocking) this.onOrientationChange(true);
@@ -644,7 +647,7 @@ export class Game implements UIHost {
     if(this.onlineMatch && this.online?.seat===0)this.online.send({type:'pause',paused:false});
     this.ui.hide();
     this.ui.clearPauseContext();
-    this.input.gameplayActive = true;
+    this.input.gameplayActive = !this.spectating;
     this.lastRaf = 0;
     this.sinceRender = 0;
   }
@@ -1083,7 +1086,7 @@ export class Game implements UIHost {
    * of achievements it unlocked for the full-time screen.
    */
   private recordFinishedMatch(m: Match): string[] {
-    if (!this.matchId || this.attract) return [];
+    if (!this.matchId || this.attract || this.spectating) return [];
     if(this.managementTicket&&!this.managementRecorded){const ids=m.world.players.filter(p=>p.team===0&&p.rosterId!==null).map(p=>p.rosterId!);this.managementRecorded=this.management.record(this.managementTicket,m.score[0],m.score[1],ids);}
     const seat=this.onlineMatch?this.online?.seat??0:0;
     const summary = summariseMatch(m, { id: this.matchId, team: this.clubs[seat].short, opponent: this.clubs[1-seat].short, finishedAt: new Date(),seat,online:this.onlineMatch });
@@ -1538,12 +1541,12 @@ export class Game implements UIHost {
       }
     } else if (online?.seat === 1) {
       // Guest never advances its own simulation. Interpolate the host's authoritative frames.
-      if (this.state === 'playing' && online.connected && online.peer) online.sendInput(input);
+      if (!online.spectator&&this.state === 'playing' && online.connected && online.peer) online.sendInput(input);
       else consumeEdges(input);
       const snapshot=online.takeSnapshot();
       if(snapshot && validSnapshot(snapshot,m.world.players.length)){
         this.prev.copyFrom(this.cur);
-        applySnapshot(m,this.cur,snapshot,1);
+        applySnapshot(m,this.cur,snapshot,online.spectator?null:1);
         if(!this.onlineReceivedAt || snapshot.events.some(e=>e.name==='cut'))this.prev.copyFrom(this.cur);
         this.onlineReceivedAt=performance.now();
       }
@@ -1710,7 +1713,7 @@ export class Game implements UIHost {
       this.wave,
     );
     this.extras?.setWeather(this.settings.weather,this.state==='playing'&&!this.attract,this.settings.reduceMotion);
-    this.extras?.update(this.state==='playing'&&!this.attract&&!!this.replay,this.state==='playing'&&!this.attract&&m.phase==='goal'&&m.lastGoalTeam===(online?.seat??0)&&this.mode==='match');
+    this.extras?.update(this.state==='playing'&&!this.attract&&!!this.replay,!this.spectating&&this.state==='playing'&&!this.attract&&m.phase==='goal'&&m.lastGoalTeam===(online?.seat??0)&&this.mode==='match');
     const tRender = performance.now();
     this.diag.add('anim', view.animMs);
     this.diag.add('scene', tRender - tView - view.animMs);
@@ -1729,7 +1732,7 @@ export class Game implements UIHost {
     // Touch controls: visible during live play on touch devices (or when forced on).
     if (this.input.touch) {
       const wantTouch = this.settings.touchControls === 'on' || (this.settings.touchControls === 'auto' && TouchControls.isTouchDevice());
-      const live = wantTouch && this.state === 'playing' && !this.attract && !this.replay && !this.bench?.running;
+      const live = wantTouch && !this.spectating && this.state === 'playing' && !this.attract && !this.replay && !this.bench?.running;
       this.input.touch.show(live);
       this.input.touchActive = live;
       document.body.classList.toggle('touch-ui', live);

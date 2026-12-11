@@ -9,14 +9,14 @@ const allowed=new Set(['https://uptobe8.github.io','http://localhost:5173','http
 export default {
  async fetch(req,env){
   const u=new URL(req.url);
-  if(u.pathname==='/health')return json({ok:true,protocol:1,mode:'private-rooms',voice:true});
+  if(u.pathname==='/health')return json({ok:true,protocol:1,mode:'private-rooms',voice:true,spectators:true});
   const origin=req.headers.get('Origin');
   if(origin&&!allowed.has(origin))return json({error:'Origen no autorizado'},403);
   const m=u.pathname.match(/^\/room\/([A-Z2-9]{8})$/);
   if(!m||!codePattern.test(m[1]))return json({error:'Sala no válida'},404);
   if(req.headers.get('Upgrade')?.toLowerCase()!=='websocket')return json({error:'WebSocket requerido'},426);
   const token=u.searchParams.get('token'),seat=u.searchParams.get('seat');
-  if(!tokenPattern.test(token||'')||!['host','guest'].includes(seat))return json({error:'Credenciales no válidas'},400);
+  if(!tokenPattern.test(token||'')||!['host','guest','spectator'].includes(seat))return json({error:'Credenciales no válidas'},400);
   return env.ROOMS.get(env.ROOMS.idFromName(m[1])).fetch(req);
  }
 };
@@ -30,7 +30,7 @@ export class Room {
  lobby(){const r=this.room;return {type:'lobby',started:r.started,config:r.config,teams:r.teams,ready:r.ready,connected:[this.connected(0),this.connected(1)]};}
  async save(){await this.ctx.storage.put('room',this.room);}
  async fetch(req){
-  const u=new URL(req.url),i=u.searchParams.get('seat')==='host'?0:1,token=u.searchParams.get('token');
+  const u=new URL(req.url),i=u.searchParams.get('seat')==='host'?0:u.searchParams.get('seat')==='spectator'?2:1,token=u.searchParams.get('token');
   if(this.room&&Date.now()>this.room.expires){for(const w of this.sockets())w.close(4000,'Sala caducada');this.room=null;await this.ctx.storage.deleteAll();}
   if(!this.room){
    if(i!==0)return json({error:'Sala inexistente'},404);
@@ -38,9 +38,14 @@ export class Room {
    await this.save();await this.ctx.storage.setAlarm(this.room.expires);
   }
   const r=this.room;
+  if(i===2){
+   const invite=u.searchParams.get('invite');if(!r.spectatorKey||invite!==r.spectatorKey)return json({error:'Invitación no válida'},403);
+   if(this.sockets().filter(w=>this.seat(w)===2).length>=4)return json({error:'Aforo de espectadores completo'},409);
+   const pair=new WebSocketPair(),client=pair[0],server=pair[1];server.serializeAttachment({seat:2,token,invite});this.ctx.acceptWebSocket(server);this.send(server,{type:'welcome',seat:2});this.send(server,this.lobby());return new Response(null,{status:101,webSocket:client});
+  }
   if(r.tokens[i]&&r.tokens[i]!==token)return json({error:'Sala ocupada'},409);
   if(!r.tokens[i]){if(i===0||r.started)return json({error:'Sala ocupada'},409);r.tokens[i]=token;await this.save();}
-  if(r.voiceReady?.[i]){r.voiceReady[i]=false;await this.save();for(const w of this.sockets())if(this.seat(w)!==i)this.send(w,{type:'voice',kind:'ready',enabled:false});}
+  if(r.voiceReady?.[i]){r.voiceReady[i]=false;await this.save();for(const w of this.sockets())if(this.seat(w)<2&&this.seat(w)!==i)this.send(w,{type:'voice',kind:'ready',enabled:false});}
   for(const w of this.sockets())if(this.seat(w)===i)w.close(4001,'Conexión reemplazada');
   const pair=new WebSocketPair(),client=pair[0],server=pair[1];
   server.serializeAttachment({seat:i,token});this.ctx.acceptWebSocket(server);
@@ -49,10 +54,13 @@ export class Room {
  }
  async webSocketMessage(ws,raw){
   const i=this.seat(ws),r=this.room;
-  if(!r||i==null||ws.deserializeAttachment()?.token!==r.tokens[i]||typeof raw!=='string'||raw.length>48000){ws.close(1008,'Mensaje inválido');return;}
+  if(i===2){if(!r||!r.spectatorKey||ws.deserializeAttachment()?.invite!==r.spectatorKey){ws.close(1008,'Invitación revocada');return;}if(typeof raw==='string'&&raw.length<128){try{if(JSON.parse(raw).type==='leave')ws.close(1000,'Salir');}catch{}}return;}
+  if(!r||(i!==0&&i!==1)||ws.deserializeAttachment()?.token!==r.tokens[i]||typeof raw!=='string'||raw.length>48000){ws.close(1008,'Mensaje inválido');return;}
   const now=Date.now(),rate=this.rate.get(ws)||{t:now,n:0};
   if(now-rate.t>1000){rate.t=now;rate.n=0;}if(++rate.n>100){ws.close(1008,'Exceso de mensajes');return;}this.rate.set(ws,rate);
   let p;try{p=JSON.parse(raw);}catch{return;}if(!p||typeof p.type!=='string')return;
+  if(p.type==='spectator-invite'&&i===0){if(!r.spectatorKey){r.spectatorKey=Array.from(crypto.getRandomValues(new Uint8Array(16)),v=>v.toString(16).padStart(2,'0')).join('');await this.save();}this.send(ws,{type:'spectator-invite',key:r.spectatorKey});return;}
+  if(p.type==='spectator-revoke'&&i===0){r.spectatorKey=null;await this.save();for(const w of this.sockets())if(this.seat(w)===2)w.close(4003,'Invitación revocada');this.send(ws,{type:'spectator-revoked'});return;}
   if(p.type==='select'&&!r.started&&teamPattern.test(p.team||'')){
    r.teams[i]=p.team;r.ready[i]=false;await this.save();this.broadcast(this.lobby());return;
   }
@@ -66,7 +74,7 @@ export class Room {
   if(!r.started)return;
   if(p.type==='voice'){
    r.voiceReady??=[false,false];
-   const relay=msg=>{for(const other of this.sockets())if(this.seat(other)!==i)this.send(other,msg);};
+   const relay=msg=>{for(const other of this.sockets())if(this.seat(other)<2&&this.seat(other)!==i)this.send(other,msg);};
    if(p.kind==='ready'&&typeof p.enabled==='boolean'){
     if(r.voiceReady[i]!==p.enabled){r.voiceReady[i]=p.enabled;await this.save();}
     relay({type:'voice',kind:'ready',enabled:p.enabled});return;
@@ -92,11 +100,11 @@ export class Room {
   }
   // Only the guest can submit remote controls. Only the host can send match state or events.
   if((i===1&&p.type==='input')||(i===0&&['snapshot','event','pause'].includes(p.type))){
-   for(const w of this.sockets())if(this.seat(w)!==i)this.send(w,p);
+   for(const w of this.sockets())if(i===0?this.seat(w)!==0:this.seat(w)===0)this.send(w,p);
   }
  }
- async clearVoice(ws){const i=this.seat(ws);if(i==null||!this.room?.voiceReady?.[i])return;if(this.sockets().some(other=>other!==ws&&this.seat(other)===i))return;this.room.voiceReady[i]=false;await this.save();for(const other of this.sockets())if(other!==ws&&this.seat(other)!==i)this.send(other,{type:'voice',kind:'ready',enabled:false});}
- async webSocketClose(ws){this.rate.delete(ws);await this.clearVoice(ws);try{ws.close(1000,'Cerrado');}catch{};if(this.room)this.broadcast(this.lobby());}
- async webSocketError(ws){this.rate.delete(ws);await this.clearVoice(ws);try{ws.close(1011,'Conexión perdida');}catch{};if(this.room)this.broadcast(this.lobby());}
+ async clearVoice(ws){const i=this.seat(ws);if((i!==0&&i!==1)||!this.room?.voiceReady?.[i])return;if(this.sockets().some(other=>other!==ws&&this.seat(other)===i))return;this.room.voiceReady[i]=false;await this.save();for(const other of this.sockets())if(other!==ws&&this.seat(other)<2&&this.seat(other)!==i)this.send(other,{type:'voice',kind:'ready',enabled:false});}
+ async webSocketClose(ws){this.rate.delete(ws);if(this.seat(ws)===2)return;await this.clearVoice(ws);try{ws.close(1000,'Cerrado');}catch{};if(this.room)this.broadcast(this.lobby());}
+ async webSocketError(ws){this.rate.delete(ws);if(this.seat(ws)===2)return;await this.clearVoice(ws);try{ws.close(1011,'Conexión perdida');}catch{};if(this.room)this.broadcast(this.lobby());}
  async alarm(){for(const w of this.sockets())w.close(4000,'Sala caducada');this.room=null;await this.ctx.storage.deleteAll();}
 }

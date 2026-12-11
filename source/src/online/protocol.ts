@@ -12,6 +12,7 @@ export interface Snapshot {
  phase:Match['phase'];phaseTime:number;clock:number;score:[number,number];restart:Match['restart'];lastScorer:number|null;lastGoalTeam?:0|1|null;
  stamina:number[];stats:Match['stats'];goals:Match['goalLog'];officials:[Match['officials']['referee'],...Match['officials']['assistants']];
  individual?:ReturnType<Match['individual']['rows']>;
+ reviews?:Match['reviews'];
  events:OnlineEvent[];
 }
 const finite=(x:unknown):x is number=>typeof x==='number'&&Number.isFinite(x);
@@ -38,7 +39,7 @@ export function captureSnapshot(m:Match,frame:Frame,events:OnlineEvent[]):Snapsh
  return {type:'snapshot',time:frame.time,ball:Array.from(frame.ball),players:Array.from(frame.players),humanIds:[m.humanId,m.awayHumanId],
  controller:m.world.controllerId,heldBy:m.world.ball.heldBy,phase:m.phase,phaseTime:m.phaseTime,clock:m.clock,
  score:[...m.score],restart:m.restart,lastScorer:m.lastScorer,lastGoalTeam:m.lastGoalTeam,stamina:m.world.players.map(p=>p.stamina),
- stats:m.stats,goals:m.goalLog,individual:(m.phase==='fullTime'||frame.time%1<.08)?m.individual.rows():undefined,officials:[m.officials.referee,...m.officials.assistants],events};
+ stats:m.stats,goals:m.goalLog,reviews:(m.phase==='fullTime'||frame.time%1<.08)?m.reviews.slice(-4):undefined,individual:(m.phase==='fullTime'||frame.time%1<.08)?m.individual.rows():undefined,officials:[m.officials.referee,...m.officials.assistants],events};
 }
 export function validSnapshot(s:Snapshot,n:number):boolean{
  return !!s&&s.type==='snapshot'&&finite(s.time)&&finite(s.clock)&&Array.isArray(s.ball)&&s.ball.length===11&&s.ball.every(finite)&&
@@ -46,13 +47,14 @@ export function validSnapshot(s:Snapshot,n:number):boolean{
  s.humanIds.every(x=>x===null||(Number.isInteger(x)&&x>=0&&x<n))&&Array.isArray(s.score)&&s.score.length===2&&s.score.every(finite)&&
  Array.isArray(s.stamina)&&s.stamina.length===n&&Array.isArray(s.officials)&&s.officials.length===3&&Array.isArray(s.events)&&Array.isArray(s.stats)&&s.stats.length===2&&Array.isArray(s.goals);
 }
-export function applySnapshot(m:Match,frame:Frame,s:Snapshot,seat:0|1):void{
- frame.time=s.time;frame.ball.set(s.ball);frame.players.set(s.players);markLocal(frame,s.humanIds[seat]);
- m.humanId=s.humanIds[seat];m.phase=s.phase;m.phaseTime=s.phaseTime;m.clock=s.clock;m.score[0]=s.score[0];m.score[1]=s.score[1];m.restart=s.restart;m.lastScorer=s.lastScorer;m.lastGoalTeam=s.lastGoalTeam===0||s.lastGoalTeam===1?s.lastGoalTeam:null;
+export function applySnapshot(m:Match,frame:Frame,s:Snapshot,seat:0|1|null):void{
+ frame.time=s.time;frame.ball.set(s.ball);frame.players.set(s.players);markLocal(frame,seat===null?null:s.humanIds[seat]);
+ m.humanId=seat===null?null:s.humanIds[seat];m.phase=s.phase;m.phaseTime=s.phaseTime;m.clock=s.clock;m.score[0]=s.score[0];m.score[1]=s.score[1];m.restart=s.restart;m.lastScorer=s.lastScorer;m.lastGoalTeam=s.lastGoalTeam===0||s.lastGoalTeam===1?s.lastGoalTeam:null;
  m.world.time=s.time;m.world.controllerId=s.controller;m.world.ball.heldBy=s.heldBy;
  m.world.ball.pos.set(s.ball[0],s.ball[1],s.ball[2]);m.world.ball.vel.set(s.ball[8],s.ball[9],s.ball[10]);
  for(let i=0;i<m.world.players.length;i++){const p=m.world.players[i],o=i*P_STRIDE;p.pos.set(s.players[o+PF.X],s.players[o+PF.Z]);p.vel.set(s.players[o+PF.VelX],s.players[o+PF.VelZ]);p.facing=s.players[o+PF.Facing];p.humanControlled=i===m.humanId;p.stamina=bound(s.stamina[i],0,1);}
  if(Array.isArray(s.individual)&&s.individual.length<=40&&s.individual.every(r=>r&&typeof r.key==='string'&&typeof r.name==='string'&&(r.team===0||r.team===1)&&Number.isFinite(r.rating)))m.individual.replace(s.individual);
+ if(Array.isArray(s.reviews)&&s.reviews.length<=4&&s.reviews.every(r=>r&&['offside','penalty','foul'].includes(r.kind)&&r.frame&&Array.isArray(r.frame.players)&&r.frame.players.length<=22))m.reviews.splice(0,m.reviews.length,...s.reviews);
  Object.assign(m.stats[0],s.stats[0]);Object.assign(m.stats[1],s.stats[1]);m.goalLog.splice(0,m.goalLog.length,...s.goals);
  Object.assign(m.officials.referee,s.officials[0]);Object.assign(m.officials.assistants[0],s.officials[1]);Object.assign(m.officials.assistants[1],s.officials[2]);
  for(const event of s.events){if(eventNames.includes(event.name))m.events.emit(event.name,event.payload as MatchEvents[OnlineEventName]);}
