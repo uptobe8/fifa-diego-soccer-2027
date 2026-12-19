@@ -49,10 +49,11 @@ export function tacticalProfile<T extends Pick<AIProfile,'press'|'markDistance'|
  if(plan.attack==='wide'){t.runs=Math.max(.7,base.runs);t.vision=Math.max(.7,base.vision);}
  return t;
 }
-export type DrillType='shooting'|'freeKick'|'dribbling'|'passing'|'combination';
+export type DrillType='shooting'|'freeKick'|'oneOnOne'|'dribbling'|'passing'|'combination';
 export const drills:Record<DrillType,{name:string;description:string;target:number}>={
  shooting:{name:'Disparos',description:'Consigue 5 tiros a puerta contra el portero.',target:5},
- freeKick:{name:'Faltas directas',description:'Marca 3 goles desde una falta con barrera. Cada intento vuelve al punto de falta.',target:3},
+ freeKick:{name:'Faltas directas',description:'Apunta con la flecha, elige elevación, efecto y potencia. Marca 3 goles con barrera.',target:3},
+ oneOnOne:{name:'Uno contra uno',description:'Conduce, regatea o dispara ante un portero que sale y se lanza. Marca 5 goles.',target:5},
  dribbling:{name:'Circuito de regate',description:'Conduce el balón por los 5 círculos amarillos, en orden.',target:5},
  passing:{name:'Pases',description:'Completa 10 pases entre compañeros.',target:10},
  combination:{name:'Jugadas de ataque',description:'Marca 3 goles después de encadenar 2 pases completados en la misma posesión.',target:3}
@@ -62,9 +63,9 @@ export class Drill{
  constructor(readonly type:DrillType){this.target=drills[type].target;}
  get done(){return this.progress>=this.target;}
  private add(){this.progress=Math.min(this.target,this.progress+1);}
- shot(onTarget:boolean){if(this.type==='shooting'){this.attempts++;if(onTarget)this.add();}if(this.type==='freeKick')this.attempts++;}
+ shot(onTarget:boolean){if(this.type==='shooting'){this.attempts++;if(onTarget)this.add();}if(this.type==='freeKick'||this.type==='oneOnOne')this.attempts++;}
  pass(){if(this.type==='passing')this.add();if(this.type==='combination')this.chain++;}
- goal(){if(this.type==='freeKick'||this.type==='combination'&&this.chain>=2)this.add();this.chain=0;}
+ goal(){if(this.type==='freeKick'||this.type==='oneOnOne'||this.type==='combination'&&this.chain>=2)this.add();this.chain=0;}
  gate(){if(this.type==='dribbling')this.add();}
  interrupt(){this.chain=0;}
  get gatePosition():{x:number;z:number}|null{if(this.type!=='dribbling'||this.done)return null;return [{x:-9,z:-5},{x:-3,z:5},{x:3,z:-5},{x:9,z:5},{x:15,z:0}][this.progress];}

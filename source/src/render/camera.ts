@@ -27,6 +27,7 @@ export type Cinematic =
   | { kind: 'intro'; t: number }
   | { kind: 'replay'; angle: number; t: number; manualView?: 0 | 1 | 2 }
   | { kind: 'celebrate'; t: number }
+  | { kind: 'freeKick' }
   | { kind: 'penShoot' }
   | { kind: 'penKeep' }
   | { kind: 'orbit'; t: number }
@@ -244,7 +245,7 @@ export class CameraRig {
       return ax;
     };
     if (this.cinematic?.kind === 'penKeep') return set(-1, 0);
-    if (this.cinematic?.kind === 'penShoot') return set(1, 0);
+    if (this.cinematic?.kind === 'penShoot' || this.cinematic?.kind === 'freeKick') return set(1, 0);
     const d = this.camera.getWorldDirection(this.tmp);
     let fx = d.x,
       fz = d.z;
@@ -407,6 +408,13 @@ export class CameraRig {
           posRate = 2.5;
           lookRate = 5;
           fov = 34;
+          break;
+        }
+        case 'freeKick': {
+          const sx=inp.focus?.x??inp.ball.x;
+          this.desiredPos.set(sx-8,3.8,.7);
+          look.set(L2-5,1.35,0);
+          posRate=5;lookRate=5;fov=43;
           break;
         }
         case 'penShoot': {

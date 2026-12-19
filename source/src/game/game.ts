@@ -80,6 +80,9 @@ export class Game implements UIHost {
   private drillMarker:THREE.Mesh|null=null;
   private drillHud:HTMLElement|null=null;
   private drillHudKey='';
+  private freeKickPanel: HTMLElement|null=null;
+  private freeKickGuide: THREE.Line<THREE.BufferGeometry,THREE.LineBasicMaterial>|null=null;
+  private freeKickGuideKey='';
   get canEditTactics():boolean{return !this.onlineMatch&&(this.state==='menu'||this.mode==='match');}
   openTactics():void{if(!this.canEditTactics)return;const format=this.state==='paused'&&this.match?this.match.options.format:this.settings.format;openTacticalDialog(format,this.settings.tactics,(value:TacticalPlan)=>{this.settings.tactics=value;saveSettings(this.settings);if(this.state==='paused'&&this.match)this.match.applyTactics(0,value);},this.state==='paused');}
   get spectating():boolean{return !!this.online?.spectator&&this.onlineMatch;}
@@ -90,17 +93,57 @@ export class Game implements UIHost {
     if(!type){this.startMatch('practice');return;}
     this.managementTicket=null;this.managementRecorded=false;this.launchTeams=null;this.cupMatch=null;
     this.audio.unlock();this.applyVolumes();this.audio.startCrowd();
-    this.launch({mode:'practice',format:'5v5',difficulty:this.settings.difficulty,duration:9999,replays:false,autoSwitch:true,seed:1,drill:type});
+    this.launch({mode:'practice',format:type==='freeKick'||type==='oneOnOne'?'11v11':'5v5',difficulty:this.settings.difficulty,duration:9999,replays:false,autoSwitch:true,seed:1,drill:type});
   }
-  private clearDrillUI():void{if(this.drillMarker){this.drillMarker.removeFromParent();this.drillMarker.geometry.dispose();(this.drillMarker.material as THREE.Material).dispose();this.drillMarker=null;}this.drillHud?.remove();this.drillHud=null;this.drillHudKey='';}
+  private clearDrillUI():void{this.freeKickPanel?.remove();this.freeKickPanel=null;if(this.freeKickGuide){this.freeKickGuide.removeFromParent();this.freeKickGuide.geometry.dispose();this.freeKickGuide.material.dispose();this.freeKickGuide=null;}this.freeKickGuideKey='';if(this.drillMarker){this.drillMarker.removeFromParent();this.drillMarker.geometry.dispose();(this.drillMarker.material as THREE.Material).dispose();this.drillMarker=null;}this.drillHud?.remove();this.drillHud=null;this.drillHudKey='';}
   private updateDrillUI():void{
     const d=this.match?.drill;if(!d)return;
     if(!this.drillHud){this.drillHud=document.createElement('div');this.drillHud.className='drill-hud';this.drillHud.setAttribute('role','status');(document.getElementById('app')??document.body).append(this.drillHud);}
     this.drillHud.hidden=this.state!=='playing';
     const key=d.type+':'+d.progress+':'+d.attempts;
     if(key!==this.drillHudKey){this.drillHudKey=key;this.drillHud.textContent=drills[d.type].name+' · '+d.progress+'/'+d.target+' · '+(d.done?'OBJETIVO COMPLETADO':drills[d.type].description);}
+    this.updateFreeKickUI();
     const gate=d.gatePosition;
     if(gate){if(!this.drillMarker){this.drillMarker=new THREE.Mesh(new THREE.RingGeometry(1.45,1.9,32),new THREE.MeshBasicMaterial({color:0xffe235,side:THREE.DoubleSide,depthWrite:false}));this.drillMarker.rotation.x=-Math.PI/2;this.renderer.scene.add(this.drillMarker);}this.drillMarker.position.set(gate.x,.055,gate.z);this.drillMarker.visible=true;}else if(this.drillMarker)this.drillMarker.visible=false;
+  }
+  private updateFreeKickUI():void{
+    const m=this.match;if(!m||m.drill?.type!=='freeKick')return;
+    const visible=m.aimingFreeKick&&this.state==='playing';
+    if(!this.freeKickPanel){
+      const panel=document.createElement('section');panel.className='free-kick-controls';panel.setAttribute('aria-label','Ajustes de falta directa');
+      const fields=[['side','Dirección',-1,1,.05],['height','Elevación',.15,2.8,.05],['curl','Efecto',-1,1,.05],['power','Potencia',.35,.95,.01]] as const;
+      for(const [key,name,min,max,step] of fields){
+        const label=document.createElement('label'), title=document.createElement('span'), out=document.createElement('output'), slider=document.createElement('input');
+        title.textContent=name;out.dataset.value=key;slider.type='range';slider.min=String(min);slider.max=String(max);slider.step=String(step);slider.dataset.aim=key;slider.setAttribute('aria-label',name);
+        slider.addEventListener('input',()=>this.match?.setFreeKickAim(key,Number(slider.value)));
+        label.append(title,out,slider);panel.append(label);
+      }
+      const shoot=document.createElement('button');shoot.type='button';shoot.className='btn primary';shoot.textContent='TIRAR';shoot.addEventListener('click',()=>this.match?.requestFreeKick());panel.append(shoot);
+      (document.getElementById('app')??document.body).append(panel);this.freeKickPanel=panel;
+    }
+    this.freeKickPanel.hidden=!visible;
+    if(this.freeKickGuide)this.freeKickGuide.visible=visible;
+    if(!visible)return;
+    const a=m.freeKickAim;
+    for(const slider of this.freeKickPanel.querySelectorAll<HTMLInputElement>('input[data-aim]')){
+      const k=slider.dataset.aim as keyof typeof a;
+      if(document.activeElement!==slider)slider.value=String(a[k]);
+      const out=this.freeKickPanel.querySelector<HTMLOutputElement>('output[data-value="'+k+'"]');
+      if(out)out.value=k==='height'?a.height.toFixed(2)+' m':k==='side'?(Math.abs(a.side)<.025?'CENTRO':(a.side<0?'IZQ ':'DER ')+Math.round(Math.abs(a.side)*100)+'%'):k==='curl'?(Math.abs(a.curl)<.025?'RECTO':(a.curl<0?'IZQ ':'DER ')+Math.round(Math.abs(a.curl)*100)+'%'):Math.round(a.power*100)+'%';
+    }
+    if(!this.freeKickGuide){
+      this.freeKickGuide=new THREE.Line(new THREE.BufferGeometry(),new THREE.LineBasicMaterial({color:0xe9ff56,depthTest:false,transparent:true,opacity:.9}));
+      this.freeKickGuide.renderOrder=30;this.renderer.scene.add(this.freeKickGuide);
+    }
+    const b=m.world.ball.pos,req=m.freeKickRequest(),key=[b.x,b.z,a.side,a.height,a.curl,a.power].join(':');
+    if(key===this.freeKickGuideKey)return;this.freeKickGuideKey=key;
+    // Direction and elevation guide, not a guarantee of exact impact.
+    const points:THREE.Vector3[]=[];
+    const travel=Math.min(12,req.dir.x),rise=.65+a.height*.55+(1-a.power)*1.5;
+    for(let i=0;i<=24;i++){const t=i/24;points.push(new THREE.Vector3(b.x+travel*t,b.y+.08+rise*Math.sin(t*Math.PI*.65),b.z+req.dir.z*(travel/req.dir.x)*t+a.curl*1.15*t*(1-t)*4));}
+    const tip=points[points.length-1],prev=points[points.length-4],forward=tip.clone().sub(prev).normalize(),side=new THREE.Vector3(-forward.z,0,forward.x).normalize().multiplyScalar(.34),back=tip.clone().addScaledVector(forward,-.7);
+    points.push(back.clone().add(side),tip.clone(),back.clone().sub(side));
+    this.freeKickGuide.geometry.dispose();this.freeKickGuide.geometry=new THREE.BufferGeometry().setFromPoints(points);
   }
   readonly management=loadManagement();
   private managementTicket:Ticket|null=null;
@@ -499,6 +542,10 @@ export class Game implements UIHost {
       this.cam.cinematic = { kind: 'attract', t: 0 };
     } else if (opts.mode === 'penalties') {
       this.cam.cinematic = { kind: 'penShoot' };
+    } else if(opts.drill==='freeKick'){
+      this.cam.cinematic={kind:'freeKick'};
+    } else if(opts.drill==='oneOnOne'){
+      this.cam.cinematic=null;
     } else {
       this.cam.cinematic = { kind: 'intro', t: 0 };
       this.introTimer = INTRO_LENGTH;
@@ -1610,6 +1657,10 @@ export class Game implements UIHost {
     this.diag.frameInterp(alpha, view.snapsLastFrame, this.replay ? 'replay' : running ? 'live' : 'paused');
 
     // Camera.
+    if(m.drill?.type==='freeKick'){
+      if(m.aimingFreeKick&&this.cam.cinematic?.kind!=='freeKick'){this.cam.cinematic={kind:'freeKick'};this.cam.cut();}
+      else if(!m.aimingFreeKick&&this.cam.cinematic?.kind==='freeKick'){this.cam.cinematic=null;this.cam.cut();}
+    }
     const human = m.human;
     const focus = human && !this.attract ? view.playerPos[human.id] : null;
     if (this.cam.cinematic?.kind === 'intro') {
@@ -1811,6 +1862,8 @@ export class Game implements UIHost {
         else if (m.phase === 'penRunup') hint = info.timeToStrike < 0.35 ? `<b class="cue">Get ready…</b> ${dive}` : `Watch the run-up · dive with ${dive}`;
         else if (m.phase === 'penFlight' && m.phaseTime < 0.35) hint = `<b class="cue now">DIVE!</b>`;
       }
+    } else if (m.aimingFreeKick) {
+      hint='Falta directa · Ajusta la flecha y pulsa TIRAR';
     } else if ((m.phase === 'restart' || m.phase === 'kickoff') && h && m.restart?.takerId === h.id) {
       const what = { kickoff: 'Kick-off', throwIn: 'Throw-in', corner: 'Corner', goalKick: 'Goal kick', freeKick: 'Free kick', penalty: 'Penalty' }[
         m.restart.type

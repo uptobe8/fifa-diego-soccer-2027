@@ -132,7 +132,7 @@ export function thinkKeeper(
   if (ctrl && ctrl.team !== g.team && world.inPenaltyArea(ctrl.pos.x, ctrl.pos.z, g.team)) {
     const dBall = hyp(ball.pos.x - g.pos.x, ball.pos.z - g.pos.z);
     const goalDist = hyp(ball.pos.x - goalX, ball.pos.z);
-    if (goalDist < pitch.penaltyAreaDepth * 0.95 && profile.gkPositioning > 0.5) {
+    if (goalDist < pitch.penaltyAreaDepth * 0.95 && (profile.gkPositioning > 0.5 || ctx.practice && world.players.length === 2)) {
       if (dBall < 1.9 && g.anim !== Anim.Dive) {
         const lz = ball.pos.z - g.pos.z;
         cmd.dive = { z: Math.abs(lz) < 0.3 ? (world.rng.chance(0.5) ? 0.35 : -0.35) : clamp(lz, -1, 1), height: 0 };

@@ -190,6 +190,19 @@ export class Match {
   private addReview(review:Review):void{this.reviews.push(review);if(this.reviews.length>20)this.reviews.shift();}
   readonly drill:Drill|null;
   private drillShotAt=-Infinity;
+  readonly freeKickAim = { side: 0, height: 1.65, curl: 0, power: .76 };
+  private freeKickRequested = false;
+  get aimingFreeKick(): boolean { return this.drill?.type === 'freeKick' && this.phase === 'restart'; }
+  setFreeKickAim(key: keyof Match['freeKickAim'], value: number): void {
+    if (!this.aimingFreeKick || !Number.isFinite(value)) return;
+    const limits = { side: [-1, 1], height: [.15, 2.8], curl: [-1, 1], power: [.35, .95] } as const;
+    this.freeKickAim[key] = clamp(value, limits[key][0], limits[key][1]);
+  }
+  requestFreeKick(): void { if (this.aimingFreeKick) this.freeKickRequested = true; }
+  freeKickRequest(): KickRequest {
+    const a = this.freeKickAim, b = this.world.ball.pos;
+    return { kind: 'shot', power: a.power, dir: { x: this.pitch.length / 2 - b.x, z: a.side * (this.pitch.goalWidth / 2 + .3) - b.z }, height: a.height, curl: a.curl, error: .006 };
+  }
   readonly score: [number, number] = [0, 0];
   readonly options: Required<MatchOptions>;
 
@@ -342,7 +355,7 @@ export class Match {
     const o = this.options;
     const roles: Record<TeamId, Role[]> = { 0: [], 1: [] };
     if (o.mode === 'practice') {
-      roles[0] = ['MID', 'MID', 'FWD'];
+      roles[0] = this.drill?.type==='freeKick'||this.drill?.type==='oneOnOne'?['FWD']:['MID', 'MID', 'FWD'];
       roles[1] = this.drill?.type==='freeKick'?['GK','DEF','DEF','DEF']:['GK'];
     } else if (o.mode === 'penalties') {
       roles[0] = ['GK', 'FWD'];
@@ -759,15 +772,21 @@ export class Match {
 
   private resetDrillPosition():void{
     const d=this.drill,h=this.human,w=this.world;if(!d||!h)return;
-    w.clearPossession();w.restrictTouchTo=null;w.secondTouchBan=null;this.lastRestart=null;this.restart=null;this.pendingPassTeam=null;this.individual.interrupt();d.interrupt();this.drillShotAt=-Infinity;
+    w.clearPossession();w.restrictTouchTo=null;w.secondTouchBan=null;this.practiceOutTimer=0;this.lastRestart=null;this.restart=null;this.pendingPassTeam=null;this.individual.interrupt();d.interrupt();this.drillShotAt=-Infinity;
     const goal=this.pitch.length/2;
     if(d.type==='freeKick'){
-      const z=[0,-5,5][d.attempts%3],x=goal-19;
+      const z=0,x=goal-19;
+      this.freeKickRequested=false;
       h.place(x-.8,z,0);w.ball.reset(x,z);w.restrictTouchTo=h.id;
       const defenders=w.players.filter(p=>p.team===1&&!p.isGK);
       defenders.forEach((p,i)=>p.place(x+9.15,z+(i-1)*.85,Math.PI));
       const keeper=w.players.find(p=>p.team===1&&p.isGK);keeper?.place(goal-1,0,Math.PI);
-      this.restart={type:'freeKick',team:0,x,z,takerId:h.id};this.setPhase('restart');this.phaseTime=2;
+      this.restart={type:'freeKick',team:0,x,z,takerId:h.id};this.setPhase('restart');this.wallIds=defenders.map(p=>p.id);this.phaseTime=2;
+    }else if(d.type==='oneOnOne'){
+      const keeper=w.players.find(p=>p.team===1&&p.isGK);
+      keeper?.place(goal-1.2,0,Math.PI);
+      h.place(goal-23,0,0);w.ball.reset(h.footX(.7),h.footZ(.7));
+      w.controllerId=h.id;this.brains[1].resetMemory();this.setPhase('playing');
     }else{
       const x=d.type==='dribbling'?-14:d.type==='shooting'?goal-15:-6,z=d.type==='dribbling'?-5:0;
       h.place(x,z,0);w.ball.reset(x+.8,z);this.setPhase('playing');
@@ -859,7 +878,12 @@ export class Match {
     if (h && input && (!humanStalled || this.drill?.type==='freeKick' || (this.options.twoHumans && this.restart?.team === 1))) {
       const canAct = this.phase === 'playing' || this.phase === 'restart' || this.phase === 'kickoff';
       if (canAct) {
-        humanCommand(w, h, input, this.commands[h.id]);
+        if(this.aimingFreeKick){
+          this.setFreeKickAim('side',this.freeKickAim.side+input.move.z*dt*.85);
+          this.setFreeKickAim('height',this.freeKickAim.height+input.move.x*dt*1.5);
+          const c=this.commands[h.id];c.move.set(0,0);c.face?.set(1,0);c.sprint=false;
+          if(this.freeKickRequested || input.buttons.shoot.pressed || input.buttons.shoot.released){c.kick=this.freeKickRequest();this.freeKickRequested=false;}
+        }else humanCommand(w, h, input, this.commands[h.id]);
         if (this.phase !== 'playing' && this.restart?.takerId !== h.id) {
           this.commands[h.id].kick = null;
         }
@@ -870,7 +894,7 @@ export class Match {
         }
         const defending = !!w.controller && w.controller.team !== h.team;
         if (humanSwitchPressed(input, defending) && this.phase === 'playing') this.manualSwitch(input);
-        this.receiveAssist(h, input);
+        if(!this.aimingFreeKick) this.receiveAssist(h, input);
       }
     }
     if (this.options.twoHumans && this.awayHumanId !== null && awayInput &&
@@ -912,7 +936,7 @@ export class Match {
 
     w.step(dt, this.commands);
     this.applyLaws(dt);
-    if(this.drill&&!this.drill.done){const gate=this.drill.gatePosition,h=this.human;if(gate&&h&&w.controllerId===h.id&&hyp(w.ball.pos.x-gate.x,w.ball.pos.z-gate.z)<1.9)this.drill.gate();if(this.drill.type==='freeKick'&&this.phase==='playing'&&Number.isFinite(this.drillShotAt)&&(w.time-this.drillShotAt>5||w.ball.heldBy!==null||w.time-this.drillShotAt>1&&w.ball.speed<.5))this.practiceReset();}
+    if(this.drill){const gate=this.drill.gatePosition,h=this.human;if(!this.drill.done&&gate&&h&&w.controllerId===h.id&&hyp(w.ball.pos.x-gate.x,w.ball.pos.z-gate.z)<1.9)this.drill.gate();if(this.drill.type==='freeKick'&&this.phase==='playing'&&Number.isFinite(this.drillShotAt)&&(w.time-this.drillShotAt>5||w.ball.heldBy!==null||w.time-this.drillShotAt>1&&w.ball.speed<.5))this.practiceReset();}
     if (this.options.mode === 'match') this.updateOfficials(dt);
   }
 
@@ -1286,6 +1310,7 @@ export class Match {
         return;
       }
       if (practice && ball.heldBy !== null && w.holdTime > 1.2) {
+        if(this.drill?.type==='oneOnOne'){this.practiceReset();return;}
         // Keeper in practice rolls the ball back out to the player.
         const h = this.human!;
         w.ball.heldBy = null;
