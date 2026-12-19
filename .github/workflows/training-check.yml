@@ -1,0 +1,24 @@
+name: Validar nuevos entrenamientos
+on:
+  push:
+    branches: [training-three-modes]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - working-directory: source
+        run: npm ci
+      - name: Training simulation and regression tests
+        working-directory: source
+        run: npx vitest run tests/training-modes.test.ts tests/development.test.ts tests/penalties.test.ts
+      - name: Build
+        working-directory: source
+        run: npm run build
