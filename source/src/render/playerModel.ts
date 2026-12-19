@@ -411,6 +411,15 @@ export class PlayerRig {
         hipY = HIP_Y - 0.04;
         break;
       }
+      case Anim.Bicycle:
+      case Anim.Scissors: {
+        rate=35;const u=clamp(t/.95,0,1),strike=Math.sin(Math.PI*clamp(t/.42,0,1)),lift=Math.sin(Math.PI*u);
+        this.hipRotTarget.set(s.anim===Anim.Bicycle?-1.35*lift:0,0,s.anim===Anim.Scissors?1.25*lift:0);
+        set(B.thighR,-1.7*strike-.35*lift);set(B.shinR,.15+.4*(1-strike)*lift);set(B.thighL,.8*strike-.55*lift);set(B.shinL,1.05*lift);set(B.armL,-.2,0,.8*lift);set(B.armR,-.2,0,-.8*lift);break;
+      }
+      case Anim.Flick: {
+        rate=32;const u=Math.sin(Math.PI*clamp(t/.48,0,1));set(B.thighR,-1.05*u);set(B.shinR,.95*u);set(B.thighL,-.45*u);set(B.shinL,.65*u);break;
+      }
       case Anim.Header: {
         rate = 30;
         const c = 0.12;
@@ -528,6 +537,7 @@ export class PlayerRig {
         set(B.shinL, 0.4);
         break;
       }
+      case Anim.Nutmeg:
       case Anim.Skill: {
         locomotion();
         rate = 30;

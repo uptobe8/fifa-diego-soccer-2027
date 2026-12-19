@@ -15,7 +15,7 @@
  * play by the same rules, and tests can drive a "human" with plain data.
  */
 
-import { KickRequest, Player, PlayerCommand } from './player';
+import { KickRequest, Player, PlayerCommand,type Technique } from './player';
 import { World } from './world';
 import { pickPassTarget } from './ai/evaluate';
 import { clamp, lerp, hyp } from '../core/math';
@@ -35,6 +35,7 @@ export type ActionName = 'shoot' | 'pass' | 'through' | 'lob' | 'tackle' | 'swit
 
 /** Device-agnostic input for one frame. Movement is already in world space (camera-relative mapping done by the input layer). */
 export interface InputFrame {
+  technique?:Technique|null;
   move: { x: number; z: number };
   sprint: boolean;
   buttons: Record<ActionName, ButtonState>;
@@ -98,6 +99,7 @@ export const PASS_PRESS_POWER = 0.12;
 
 /** Clear edge-triggered flags after a fixed step consumed them. */
 export function consumeEdges(f: InputFrame): void {
+  f.technique=null;
   for (const k of Object.keys(f.buttons) as ActionName[]) {
     f.buttons[k].pressed = false;
     f.buttons[k].released = false;
@@ -129,6 +131,20 @@ export function humanCommand(world: World, p: Player, f: InputFrame, cmd: Player
   const ix = ml > 0.2 ? f.move.x / ml : Math.cos(p.facing);
   const iz = ml > 0.2 ? f.move.z / ml : Math.sin(p.facing);
 
+  if(f.technique){
+    const t=f.technique;
+    if(t==='feint'||t==='nutmeg'||t==='flick'){
+      if(ctrl?.id===p.id&&ball.heldBy===null)cmd.skill={x:f.move.x,z:f.move.z,technique:t};
+    }else if(!oppHasBall&&ball.heldBy===null){
+      const power=t==='header'?.78:t==='chip'?.66:.86;
+      const k=shotRequest(world,p,power,f);k.technique=t;
+      if(t==='chip'){k.kind='chip';k.target={x:ball.pos.x+k.dir.x+dir*.8,z:ball.pos.z+k.dir.z};k.error=.035;}
+      else if(t==='header'){k.kind='header';k.height=.65;k.error=.025;}
+      else{k.height=1.15;k.curl=0;k.error=.045;}
+      cmd.kick=k;
+    }
+    return;
+  }
   if (b.skill.pressed) cmd.skill = { x: f.move.x, z: f.move.z };
 
   if (b.tackle.pressed) cmd.tackle = f.sprint ? 'slide' : 'stand';

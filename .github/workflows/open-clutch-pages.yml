@@ -86,7 +86,7 @@ jobs:
           grep -q 'expected true to be false' "$RUNNER_TEMP/dribble-red.log"
       - name: Camera zoom regression and original camera safety tests
         working-directory: source
-        run: npx vitest run tests/training-shots.test.ts tests/training-modes.test.ts tests/var.test.ts tests/development.test.ts tests/management.test.ts tests/diego-enhancements.test.ts tests/real-squads.test.ts tests/online-match.test.ts tests/mobile-dribble.test.ts tests/audio-native-mobile.test.ts tests/audio-mobile-unlock.test.ts tests/controls.test.ts tests/orientation.test.ts tests/camera-zoom-11v11.test.ts tests/camera.test.ts tests/camera-follow.test.ts
+        run: npx vitest run tests/skills-corners.test.ts tests/training-shots.test.ts tests/training-modes.test.ts tests/var.test.ts tests/development.test.ts tests/management.test.ts tests/diego-enhancements.test.ts tests/real-squads.test.ts tests/online-match.test.ts tests/mobile-dribble.test.ts tests/audio-native-mobile.test.ts tests/audio-mobile-unlock.test.ts tests/controls.test.ts tests/orientation.test.ts tests/camera-zoom-11v11.test.ts tests/camera.test.ts tests/camera-follow.test.ts
       - name: Verify locally in Chromium before publishing
         run: |
           npm install --no-save playwright

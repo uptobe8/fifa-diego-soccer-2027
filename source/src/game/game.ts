@@ -25,6 +25,7 @@ import { editLineup, editSubstitutions } from '../ui/rosterDialog';
 import type { MatchFormat } from '../sim/config';
 import { NATIONS, CLUBS, ALL_TEAMS, nationByCode } from '../sim/nations';
 import { chargeToPower, consumeEdges, emptyInput } from '../sim/human';
+import type {Technique} from '../sim/player';
 import { OnlineSession } from '../online/session';
 import { applySnapshot, captureSnapshot, eventNames, markLocal, validSnapshot, type OnlineConfig, type OnlineEvent } from '../online/protocol';
 import { pickPassTarget } from '../sim/ai/evaluate';
@@ -80,6 +81,9 @@ export class Game implements UIHost {
   private drillMarker:THREE.Mesh|null=null;
   private drillHud:HTMLElement|null=null;
   private drillHudKey='';
+  private techniquePanel:HTMLElement|null=null;
+  private queuedTechnique:Technique|null=null;
+  private cornerPanel:HTMLElement|null=null;
   private freeKickPanel: HTMLElement|null=null;
   private freeKickGuide: THREE.Line<THREE.BufferGeometry,THREE.LineBasicMaterial>|null=null;
   private freeKickGuideKey='';
@@ -93,9 +97,9 @@ export class Game implements UIHost {
     if(!type){this.startMatch('practice');return;}
     this.managementTicket=null;this.managementRecorded=false;this.launchTeams=null;this.cupMatch=null;
     this.audio.unlock();this.applyVolumes();this.audio.startCrowd();
-    this.launch({mode:'practice',format:type==='freeKick'||type==='oneOnOne'||type==='penaltyTraining'?'11v11':'5v5',difficulty:this.settings.difficulty,duration:9999,replays:false,autoSwitch:true,seed:1,drill:type});
+    this.launch({mode:'practice',format:type==='freeKick'||type==='oneOnOne'||type==='penaltyTraining'||type==='corner'?'11v11':'5v5',difficulty:this.settings.difficulty,duration:9999,replays:false,autoSwitch:true,seed:1,drill:type});
   }
-  private clearDrillUI():void{this.freeKickPanel?.remove();this.freeKickPanel=null;if(this.freeKickGuide){this.freeKickGuide.removeFromParent();this.freeKickGuide.geometry.dispose();this.freeKickGuide.material.dispose();this.freeKickGuide=null;}this.freeKickGuideKey='';if(this.drillMarker){this.drillMarker.removeFromParent();this.drillMarker.geometry.dispose();(this.drillMarker.material as THREE.Material).dispose();this.drillMarker=null;}this.drillHud?.remove();this.drillHud=null;this.drillHudKey='';}
+  private clearDrillUI():void{this.cornerPanel?.remove();this.cornerPanel=null;this.techniquePanel?.remove();this.techniquePanel=null;this.queuedTechnique=null;this.freeKickPanel?.remove();this.freeKickPanel=null;if(this.freeKickGuide){this.freeKickGuide.removeFromParent();this.freeKickGuide.geometry.dispose();this.freeKickGuide.material.dispose();this.freeKickGuide=null;}this.freeKickGuideKey='';if(this.drillMarker){this.drillMarker.removeFromParent();this.drillMarker.geometry.dispose();(this.drillMarker.material as THREE.Material).dispose();this.drillMarker=null;}this.drillHud?.remove();this.drillHud=null;this.drillHudKey='';}
   private updateDrillUI():void{
     const d=this.match?.drill;if(!d)return;
     if(!this.drillHud){this.drillHud=document.createElement('div');this.drillHud.className='drill-hud';this.drillHud.setAttribute('role','status');(document.getElementById('app')??document.body).append(this.drillHud);}
@@ -103,8 +107,34 @@ export class Game implements UIHost {
     const key=d.type+':'+d.progress+':'+d.attempts+':'+d.results.length;
     if(key!==this.drillHudKey){this.drillHudKey=key;this.drillHud.textContent=d.type==='penaltyTraining'?'PENALTIS · '+d.results.length+'/10 · '+d.progress+' GOLES · '+d.results.map(x=>x==='goal'?'G':x==='saved'?'P':'F').join(' ')+' · '+(d.done?'RONDA COMPLETADA':'G = gol · P = parada · F = fallo'):drills[d.type].name+' · '+d.progress+'/'+d.target+' · '+(d.done?'OBJETIVO COMPLETADO':drills[d.type].description);}
     this.updateFreeKickUI();
+    this.updateCornerUI();
     const gate=d.gatePosition;
     if(gate){if(!this.drillMarker){this.drillMarker=new THREE.Mesh(new THREE.RingGeometry(1.45,1.9,32),new THREE.MeshBasicMaterial({color:0xffe235,side:THREE.DoubleSide,depthWrite:false}));this.drillMarker.rotation.x=-Math.PI/2;this.renderer.scene.add(this.drillMarker);}this.drillMarker.position.set(gate.x,.055,gate.z);this.drillMarker.visible=true;}else if(this.drillMarker)this.drillMarker.visible=false;
+  }
+  private updateCornerUI():void{
+    const m=this.match;if(m?.drill?.type!=='corner')return;
+    if(!this.cornerPanel){
+      const panel=document.createElement('section');panel.className='corner-training-controls';panel.setAttribute('aria-label','Entrenamiento de córners');
+      for(const [target,label] of [['near','PRIMER PALO'],['far','SEGUNDO PALO']] as const){const b=document.createElement('button');b.type='button';b.className='btn primary';b.textContent=label;b.addEventListener('click',()=>{m.requestCornerCross(target);b.blur();});panel.append(b);}
+      (document.getElementById('app')??document.body).append(panel);this.cornerPanel=panel;
+    }
+    this.cornerPanel.hidden=this.state!=='playing'||!m.aimingCorner;
+    for(const b of this.cornerPanel.querySelectorAll('button'))b.disabled=!!(m.human?.activeKick||m.human?.pendingKick);
+  }
+  private updateTechniqueUI():void{
+    const m=this.match,visible=!!m&&!this.attract&&!this.spectating&&!this.tutorial&&!this.replay&&!this.bench?.running&&this.state==='playing'&&(this.mode==='match'||this.mode==='practice')&&m.phase==='playing'&&!m.setPieceTraining;
+    if(!visible){if(this.techniquePanel)this.techniquePanel.hidden=true;return;}
+    if(!this.techniquePanel){
+      const panel=document.createElement('section');panel.className='technique-panel';panel.setAttribute('aria-label','Habilidades del jugador');
+      const toggle=document.createElement('button');toggle.type='button';toggle.className='btn technique-toggle';toggle.textContent='HABILIDADES';toggle.setAttribute('aria-expanded','false');
+      const choices=document.createElement('div');choices.className='technique-choices';choices.hidden=true;
+      toggle.addEventListener('click',()=>{choices.hidden=!choices.hidden;toggle.setAttribute('aria-expanded',String(!choices.hidden));toggle.blur();});
+      const groups:Array<[string,Array<[Technique,string]>]>=[['REGATES',[['feint','Amague y salida'],['nutmeg','Caño'],['flick','Levantar balón']]],['REMATES',[['bicycle','Chilena'],['chip','Picadora'],['header','Cabezazo dirigido'],['scissors','Tijereta']]]];
+      for(const [title,options] of groups){const group=document.createElement('div');group.className='technique-group';const heading=document.createElement('strong');heading.textContent=title;group.append(heading);for(const [id,label] of options){const b=document.createElement('button');b.type='button';b.className='btn technique-action';b.dataset.technique=id;b.textContent=label;b.addEventListener('click',()=>{this.queuedTechnique=id;choices.hidden=true;toggle.setAttribute('aria-expanded','false');b.blur();this.renderer.canvas.focus?.();});group.append(b);}choices.append(group);}
+      const hint=document.createElement('small');hint.textContent='Regates: con balón. Remates aéreos: al llegar un centro. Apunta con el joystick.';choices.append(hint);
+      panel.append(toggle,choices);(document.getElementById('app')??document.body).append(panel);this.techniquePanel=panel;
+    }
+    this.techniquePanel.hidden=false;
   }
   private updateFreeKickUI():void{
     const m=this.match;if(!m||!m.setPieceTraining)return;
@@ -549,6 +579,8 @@ export class Game implements UIHost {
       this.cam.cinematic = { kind: 'penShoot' };
     } else if(opts.drill==='freeKick'||opts.drill==='penaltyTraining'){
       this.cam.cinematic={kind:'freeKick'};
+    } else if(opts.drill==='corner'){
+      this.cam.cinematic={kind:'cornerPractice'};
     } else if(opts.drill==='oneOnOne'){
       this.cam.cinematic=null;
     } else {
@@ -1544,6 +1576,7 @@ export class Game implements UIHost {
     const axes = this.cam.groundAxes();
     const input = this.input.poll(axes.fwd, axes.right);
     this.input.frame.aim = this.computeAim();
+    if(this.queuedTechnique&&this.state==='playing'&&m.phase==='playing'){input.technique=this.queuedTechnique;this.queuedTechnique=null;}
     this.diag.add('input', P.now() - tp);
     this.diag.display.hz = Math.round(1 / this.refreshDt);
     this.diag.display.measured = this.refresh.measured;
@@ -1662,6 +1695,10 @@ export class Game implements UIHost {
     this.diag.frameInterp(alpha, view.snapsLastFrame, this.replay ? 'replay' : running ? 'live' : 'paused');
 
     // Camera.
+    if(m.drill?.type==='corner'){
+      if(m.aimingCorner&&this.cam.cinematic?.kind!=='cornerPractice'){this.cam.cinematic={kind:'cornerPractice'};this.cam.cut();}
+      else if(!m.aimingCorner&&this.cam.cinematic?.kind==='cornerPractice'){this.cam.cinematic=null;this.cam.cut();}
+    }
     if(m.setPieceTraining){
       if(m.aimingFreeKick&&this.cam.cinematic?.kind!=='freeKick'){this.cam.cinematic={kind:'freeKick'};this.cam.cut();}
       else if(!m.aimingFreeKick&&this.cam.cinematic?.kind==='freeKick'){this.cam.cinematic=null;this.cam.cut();}
@@ -1797,6 +1834,7 @@ export class Game implements UIHost {
     }
     if (!this.attract) this.updateHud(input);
     if(m.drill)this.updateDrillUI();
+    this.updateTechniqueUI();
     this.updatePlayerLabel(view, this.cam.cinematic?.kind === 'intro');
     this.ui.update(dt);
     this.diag.add('ui', P.now() - tp);

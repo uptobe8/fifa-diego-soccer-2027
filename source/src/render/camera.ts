@@ -28,6 +28,7 @@ export type Cinematic =
   | { kind: 'replay'; angle: number; t: number; manualView?: 0 | 1 | 2 }
   | { kind: 'celebrate'; t: number }
   | { kind: 'freeKick' }
+  | { kind: 'cornerPractice' }
   | { kind: 'penShoot' }
   | { kind: 'penKeep' }
   | { kind: 'orbit'; t: number }
@@ -409,6 +410,9 @@ export class CameraRig {
           lookRate = 5;
           fov = 34;
           break;
+        }
+        case 'cornerPractice': {
+          const side=Math.sign(inp.ball.z)||1;this.desiredPos.set(L2-20,20,side*(W2+9));look.set(L2-7,0,side*W2*.42);fov=47;posRate=6;lookRate=6;break;
         }
         case 'freeKick': {
           const s=inp.focus??inp.ball,dir=inp.attackDir,goal=dir*L2;

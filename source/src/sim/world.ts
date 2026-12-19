@@ -79,6 +79,7 @@ export class World {
   /** Team considered in possession (persists through passes). */
   possessionTeam: TeamId | null = null;
   lastKick: LastKick | null = null;
+  private nutmegTarget:{id:number;until:number}|null=null;
   /** When set, only this player may touch the ball (set pieces). */
   restrictTouchTo: number | null = null;
   /** How a held ball is carried. */
@@ -129,6 +130,7 @@ export class World {
   clearPossession(): void {
     this.controllerId = null;
     this.lastKick = null;
+    this.nutmegTarget=null;
   }
 
   // ---------------------------------------------------------------------------
@@ -231,15 +233,22 @@ export class World {
 
     if (cmd.kick) {
       p.pendingKick = cmd.kick;
-      p.pendingKickTtl = 0.45;
+      p.pendingKickTtl = cmd.kick.technique&&cmd.kick.technique!=='chip'?1.0:0.45;
     }
     if (p.pendingKick && !p.activeKick && p.noControl <= 0 && this.canTouch(p)) {
       const d = hyp(ball.pos.x - p.pos.x, ball.pos.z - p.pos.z);
       const k = p.pendingKick;
       const low = ball.pos.y < 0.95;
       const headHeight = ball.pos.y > 1.2 && ball.pos.y < 2.6;
-      if (d < PLAYER.reach + 0.35 && (low || headHeight)) {
-        if (headHeight && !low) {
+      const acro=k.technique==='bicycle'||k.technique==='scissors';
+      const ready=k.technique==='bicycle'?ball.pos.y>=1.45&&ball.pos.y<2.6:k.technique==='scissors'?ball.pos.y>=.95&&ball.pos.y<2.25:k.technique==='header'?headHeight:k.technique==='chip'?low:(low||headHeight);
+      if (d < PLAYER.reach + 0.35 && ready) {
+        if(acro){
+          p.setAnim(k.technique==='bicycle'?Anim.Bicycle:Anim.Scissors,.95);
+          p.kickContactAt=.14;p.vy=k.technique==='bicycle'?3.1:2.6;
+          p.facing=Math.atan2(k.dir.z,k.dir.x)+(k.technique==='bicycle'?Math.PI:Math.PI/2);
+          p.vel.scale(.2);
+        }else if (headHeight && !low) {
           k.kind = 'header';
           p.setAnim(Anim.Header, 0.5);
           p.kickContactAt = 0.06;
@@ -273,15 +282,36 @@ export class World {
     return this.restrictTouchTo === null || this.restrictTouchTo === p.id;
   }
 
-  private performSkill(p: Player, dir: { x: number; z: number }): void {
+  private performSkill(p: Player, dir:NonNullable<PlayerCommand['skill']>): void {
     const ball = this.ball;
     const fx = Math.cos(p.facing),
       fz = Math.sin(p.facing);
+    const technique=dir.technique;
+    if(technique==='nutmeg'){
+      const opponent=this.players.filter(o=>o.team!==p.team&&!o.isGK&&!o.sentOff).map(o=>({o,dx:o.pos.x-ball.pos.x,dz:o.pos.z-ball.pos.z,d:hyp(o.pos.x-ball.pos.x,o.pos.z-ball.pos.z)})).filter(q=>q.d>.55&&q.d<2.9&&(q.dx*fx+q.dz*fz)/q.d>.55&&(-q.dx*Math.cos(q.o.facing)-q.dz*Math.sin(q.o.facing))/q.d>.25).sort((a,b)=>a.d-b.d)[0];
+      if(!opponent)return;
+      const nx=opponent.dx/opponent.d,nz=opponent.dz/opponent.d;
+      p.setAnim(Anim.Nutmeg,.32);p.burst=.85;p.evade=.35;
+      opponent.o.fooled=.55;opponent.o.noControl=Math.max(opponent.o.noControl,.45);
+      this.nutmegTarget={id:opponent.o.id,until:this.time+.55};
+      ball.vel.set(nx*6.4,0,nz*6.4);ball.spin.set(0,0,0);
+      this.controllerId=null;this.lastKick=null;p.noControl=.22;
+      const side=Math.sign(dir.z*nx-dir.x*nz)||1;p.vel.set(nx*2.7-nz*side*2.6,nz*2.7+nx*side*2.6);
+      this.markTouch(p);this.events.emit('skill',{playerId:p.id});return;
+    }
+    if(technique==='flick'){
+      const len=hyp(dir.x,dir.z);const dx=len>.2?dir.x/len:fx,dz=len>.2?dir.z/len:fz;
+      p.setAnim(Anim.Flick,.48);p.vy=3.1;p.y=.025;p.evade=.5;p.burst=.65;
+      ball.vel.set(dx*4.2,5.3,dz*4.2);ball.spin.set(0,0,0);ball.grounded=false;
+      this.controllerId=null;this.lastKick=null;p.noControl=.36;p.vel.set(dx*3.2,dz*3.2);
+      this.markTouch(p);this.events.emit('skill',{playerId:p.id});return;
+    }
     p.setAnim(Anim.Skill, 0.3);
     p.burst = 0.75;
     p.evade = 0.5;
     let dx = dir.x,
       dz = dir.z;
+    if(technique==='feint'&&hyp(dx,dz)<.2){dx=fx*.35-fz*.94;dz=fz*.35+fx*.94;}
     const mag = hyp(dx, dz);
     if (mag < 0.2) {
       // Step-over: no ball movement; fools nearby defenders.
@@ -334,9 +364,10 @@ export class World {
     p.kickDone = true;
     const k = p.activeKick;
     const ball = this.ball;
-    const d = hyp(ball.pos.x - p.footX(0.3), ball.pos.z - p.footZ(0.3));
-    const heightOk = k.kind === 'header' ? ball.pos.y > 1.0 && ball.pos.y < 2.9 + p.y : ball.pos.y < 1.1;
-    if (d < PLAYER.reach && heightOk && ball.heldBy === null && this.canTouch(p)) {
+    const acro=k.technique==='bicycle'||k.technique==='scissors';
+    const d=acro?hyp(ball.pos.x-p.pos.x,ball.pos.z-p.pos.z):hyp(ball.pos.x-p.footX(.3),ball.pos.z-p.footZ(.3));
+    const heightOk=acro?ball.pos.y>(k.technique==='bicycle'?1.2:.75)&&ball.pos.y<2.9+p.y:k.kind==='header'?ball.pos.y>1.0&&ball.pos.y<2.9+p.y:ball.pos.y<1.1;
+    if (d < PLAYER.reach+(acro?.25:0) && heightOk && ball.heldBy === null && this.canTouch(p)) {
       this.applyKick(p, k, false);
     }
     p.activeKick = null;
@@ -941,7 +972,7 @@ export class World {
       // Slide tackles that take the man instead of the ball are fouls.
       if (slide && t.animTime > 0.08) {
         for (const o of this.players) {
-          if (o.team === t.team || o.anim === Anim.Fallen || o.anim === Anim.Dive) continue;
+          if (o.team === t.team || o.anim === Anim.Fallen || o.anim === Anim.Dive || o.y>.24) continue;
           const s2 = pointSegmentDistXZ(o.pos.x, o.pos.z, t.pos.x, t.pos.z, t.pos.x + fx * 1.0, t.pos.z + fz * 1.0);
           if (s2.dist < 0.42) {
             t.tackleHit = true;
@@ -1038,6 +1069,8 @@ export class World {
     const lk = this.lastKick;
     for (const p of this.players) {
       if (p.id === this.controllerId) continue;
+      if(this.nutmegTarget?.id===p.id&&this.time<this.nutmegTarget.until&&ball.pos.y<.45)continue;
+      if(p.activeKick?.technique&&p.activeKick.technique!=='chip'&&!p.kickDone&&ball.pos.y>.75)continue;
       if (!this.canTouch(p) && this.restrictTouchTo !== null) continue;
       if (lk && lk.playerId === p.id && this.time - lk.time < 0.25) continue;
       if (p.anim === Anim.Fallen) continue;

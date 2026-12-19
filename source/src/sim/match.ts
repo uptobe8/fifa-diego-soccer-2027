@@ -194,6 +194,16 @@ export class Match {
   readonly freeKickAim = { side: 0, height: 1.65, curl: 0, power: .76 };
   private freeKickRequested = false;
   private trainingSaved=false;
+  private cornerRequested:'near'|'far'|null=null;
+  private cornerTakenAt=-Infinity;
+  get aimingCorner():boolean{return this.drill?.type==='corner'&&this.phase==='restart'&&this.restart?.type==='corner';}
+  requestCornerCross(target:'near'|'far'='near'):boolean{if(!this.aimingCorner||this.cornerRequested||this.human?.activeKick||this.human?.pendingKick)return false;this.cornerRequested=target;return true;}
+  private cornerRequest(target:'near'|'far'):KickRequest|null{
+    const h=this.human,b=this.world.ball.pos;if(!h)return null;
+    const teammates=this.world.players.filter(p=>p.team===0&&p.id!==h.id&&!p.isGK).sort((a,c)=>Math.abs(a.pos.z-b.z)-Math.abs(c.pos.z-b.z));
+    const receiver=target==='near'?teammates[0]:teammates[teammates.length-1];if(!receiver)return null;
+    const tx=receiver.pos.x,tz=receiver.pos.z;return {kind:'lob',power:.72,dir:{x:tx-b.x,z:tz-b.z},target:{x:tx,z:tz},receiver:receiver.id,curl:-Math.sign(b.z)*.2,error:.012};
+  }
   get setPieceTraining():boolean{return this.drill?.type==='freeKick'||this.drill?.type==='penaltyTraining';}
   get aimingFreeKick(): boolean { return this.setPieceTraining && this.phase === 'restart' && !(this.drill?.type==='penaltyTraining'&&this.drill.done); }
   setFreeKickAim(key: keyof Match['freeKickAim'], value: number): void {
@@ -362,7 +372,7 @@ export class Match {
     const roles: Record<TeamId, Role[]> = { 0: [], 1: [] };
     if (o.mode === 'practice') {
       roles[0] = this.setPieceTraining||this.drill?.type==='oneOnOne'?['FWD']:['MID', 'MID', 'FWD'];
-      roles[1] = this.drill?.type==='freeKick'?['GK','DEF','DEF','DEF']:['GK'];
+      roles[1] = this.drill?.type==='freeKick'?['GK','DEF','DEF','DEF']:this.drill?.type==='corner'?['GK','DEF','DEF']:['GK'];
     } else if (o.mode === 'penalties') {
       roles[0] = ['GK', 'FWD'];
       roles[1] = ['GK', 'FWD'];
@@ -396,7 +406,7 @@ export class Match {
         ],
       };
       if(this.setPieceTraining||this.drill?.type==='oneOnOne')this.brains[0].formation={name:'training-attacker',slots:[{role:'FWD',fx:.4,fz:0}]};
-      this.brains[1].formation = { name: 'gk', slots: [{ role: 'GK', fx: -0.95, fz: 0 },...(this.drill?.type==='freeKick'?[{role:'DEF' as const,fx:-.65,fz:-.08},{role:'DEF' as const,fx:-.65,fz:0},{role:'DEF' as const,fx:-.65,fz:.08}]:[])] };
+      this.brains[1].formation = { name: 'gk', slots: [{ role: 'GK', fx: -0.95, fz: 0 },...(this.drill?.type==='freeKick'?[{role:'DEF' as const,fx:-.65,fz:-.08},{role:'DEF' as const,fx:-.65,fz:0},{role:'DEF' as const,fx:-.65,fz:.08}]:this.drill?.type==='corner'?[{role:'DEF' as const,fx:-.75,fz:-.14},{role:'DEF' as const,fx:-.75,fz:.14}]:[])] };
     }
     if (o.mode === 'penalties') {
       const f = {
@@ -469,6 +479,7 @@ export class Match {
         // The ball is in play once kicked (or thrown) and clearly moves. The taker may not touch it again
         // until another player has (Laws 8, 13–17).
         this.lastRestart = this.restart;
+        if(this.drill?.type==='corner'&&this.restart.type==='corner'){this.drill.cornerCross();this.cornerTakenAt=this.world.time;}
         this.world.secondTouchBan = e.playerId;
         this.setPhase('playing');
         // Offside is judged when the ball is played — except directly from a goal kick, throw-in or corner.
@@ -783,8 +794,17 @@ export class Match {
     const d=this.drill,h=this.human,w=this.world;if(!d||!h)return;
     w.clearPossession();w.restrictTouchTo=null;w.secondTouchBan=null;this.practiceOutTimer=0;this.lastRestart=null;this.restart=null;this.pendingPassTeam=null;this.individual.interrupt();d.interrupt();this.drillShotAt=-Infinity;
     const goal=this.pitch.length/2;
-    this.trainingSaved=false;this.freeKickRequested=false;
-    if(this.setPieceTraining){
+    this.trainingSaved=false;this.freeKickRequested=false;this.cornerRequested=null;this.cornerTakenAt=-Infinity;
+    if(d.type==='corner'){
+      const attackers=w.players.filter(p=>p.team===0),taker=attackers[0],side=d.attempts%2===0?1:-1;
+      const x=goal-.4,z=side*(this.pitch.width/2-.4),face=Math.atan2(-z,goal-9-x);
+      taker.place(x-.65*Math.cos(face),z-.65*Math.sin(face),face);this.setHuman(taker.id);
+      attackers.slice(1).forEach((p,i)=>p.place(goal-7-i*4,side*(i===0?3:-4),Math.atan2(z, x-goal)));
+      const defenders=w.players.filter(p=>p.team===1&&!p.isGK);defenders.forEach((p,i)=>p.place(goal-5-i*3,side*(i===0?1:-2),Math.PI));
+      w.players.find(p=>p.team===1&&p.isGK)?.place(goal-1,0,Math.PI);
+      w.ball.reset(x,z);w.restrictTouchTo=taker.id;this.brains[0].resetMemory();this.brains[1].resetMemory();
+      this.restart={type:'corner',team:0,x,z,takerId:taker.id};this.setPhase('restart');this.phaseTime=2;
+    }else if(this.setPieceTraining){
       const penalty=d.type==='penaltyTraining',z=0,x=goal-(penalty?this.pitch.penaltySpot:19);
       h.place(x-.8,z,0);w.ball.reset(x,z);w.restrictTouchTo=h.id;
       const defenders=w.players.filter(p=>p.team===1&&!p.isGK);
@@ -872,11 +892,11 @@ export class Match {
     const countdownApplies = this.rules.name === 'standard' && this.restart?.type === 'throwIn';
     const humanStalled =
       (this.phase === 'restart' || this.phase === 'kickoff') && this.phaseTime > HUMAN_RESTART_TIMEOUT && !(countdownApplies && this.phase === 'restart');
-    const humanForAI = humanStalled&&!this.setPieceTraining ? null : this.humanId;
+    const humanForAI = humanStalled&&!this.setPieceTraining&&!this.aimingCorner ? null : this.humanId;
     const practice = this.options.mode === 'practice';
     const tAi = SIM_PROFILE.enabled ? performance.now() : 0;
     for (const t of [0, 1] as TeamId[]) {
-      const ctx: TacticalContext = { phase: ctxPhase, restart: restartCtx, humanId: this.options.twoHumans && t === 1 ? (humanStalled && this.restart?.team === 1 ? null : this.awayHumanId) : (this.options.twoHumans && t === 0 && this.restart?.team === 1 ? this.humanId : humanForAI), practice };
+      const ctx: TacticalContext = { phase: ctxPhase, restart: restartCtx, humanId: this.options.twoHumans && t === 1 ? (humanStalled && this.restart?.team === 1 ? null : this.awayHumanId) : (this.options.twoHumans && t === 0 && this.restart?.team === 1 ? this.humanId : humanForAI), practice:practice&&this.drill?.type!=='corner' };
       this.brains[t].think(w, this.sit, ctx, dt, this.commands);
       if(this.setPieceTraining)for(const p of w.players)if(!p.isGK&&!p.humanControlled&&p.team===t){this.commands[p.id].move.set(0,0);this.commands[p.id].sprint=false;this.commands[p.id].kick=null;this.commands[p.id].tackle=null;}
     }
@@ -891,10 +911,14 @@ export class Match {
 
     // Human control.
     const h = this.human;
-    if (h && input && (!humanStalled || this.setPieceTraining || (this.options.twoHumans && this.restart?.team === 1))) {
+    if (h && input && (!humanStalled || this.setPieceTraining || this.aimingCorner || (this.options.twoHumans && this.restart?.team === 1))) {
       const canAct = this.phase === 'playing' || this.phase === 'restart' || this.phase === 'kickoff';
       if (canAct) {
-        if(this.setPieceTraining){
+        if(this.aimingCorner){
+          const c=this.commands[h.id];c.move.set(0,0);c.face?.set(this.pitch.length/2-9-h.pos.x,-h.pos.z);
+          if(!h.activeKick&&!h.pendingKick&&(this.cornerRequested||input.buttons.lob.released||input.buttons.through.released||input.buttons.pass.pressed||input.buttons.shoot.pressed))c.kick=this.cornerRequest(this.cornerRequested??'near');
+          this.cornerRequested=null;
+        }else if(this.setPieceTraining){
           const c=this.commands[h.id];c.move.set(0,0);c.face?.set(this.pitch.length/2-h.pos.x,-h.pos.z);c.sprint=false;
           if(this.aimingFreeKick){
             this.setFreeKickAim('side',this.freeKickAim.side+input.move.z*dt*.85);
@@ -913,7 +937,7 @@ export class Match {
         }
         const defending = !!w.controller && w.controller.team !== h.team;
         if (humanSwitchPressed(input, defending) && this.phase === 'playing') this.manualSwitch(input);
-        if(!this.setPieceTraining) this.receiveAssist(h, input);
+        if(!this.setPieceTraining&&!this.aimingCorner) this.receiveAssist(h, input);
       }
     }
     if (this.options.twoHumans && this.awayHumanId !== null && awayInput &&
@@ -934,7 +958,7 @@ export class Match {
     if (this.phase === 'playing' && this.options.twoHumans) this.keepHumanOnCarrier(1);
     if (this.phase === 'playing' && this.options.twoHumans && this.options.autoSwitch) this.autoSwitch(1);
     if (this.phase === 'playing' && !this.options.aiOnly && this.options.autoSwitch) this.autoSwitch();
-    if ((this.phase === 'restart' || this.phase === 'kickoff') && this.restart) this.holdRestart(this.restart, this.options.twoHumans && this.restart.team === 1 ? awayInput : input);
+    if ((this.phase === 'restart' || this.phase === 'kickoff') && this.restart){this.holdRestart(this.restart, this.options.twoHumans && this.restart.team === 1 ? awayInput : input);if(this.aimingCorner){w.ball.reset(this.restart.x,this.restart.z);w.controllerId=null;}}
     for (const p of w.players) {
       if (!p.sentOff) continue;
       const c = this.commands[p.id];
@@ -956,6 +980,7 @@ export class Match {
     w.step(dt, this.commands);
     this.applyLaws(dt);
     if(this.drill){const gate=this.drill.gatePosition,h=this.human;if(!this.drill.done&&gate&&h&&w.controllerId===h.id&&hyp(w.ball.pos.x-gate.x,w.ball.pos.z-gate.z)<1.9)this.drill.gate();if(this.setPieceTraining&&this.phase==='playing'&&Number.isFinite(this.drillShotAt)){const elapsed=w.time-this.drillShotAt;if(elapsed>5||w.ball.heldBy!==null||elapsed>1&&w.ball.speed<.5||elapsed>.7&&w.controllerId===h?.id)this.practiceReset();}}
+    if(this.drill?.type==='corner'&&this.phase==='playing'&&Number.isFinite(this.cornerTakenAt)&&(w.time-this.cornerTakenAt>16||w.ball.heldBy!==null||(w.controller?.team===1&&w.time-this.cornerTakenAt>2)))this.practiceReset();
     if (this.options.mode === 'match') this.updateOfficials(dt);
   }
 

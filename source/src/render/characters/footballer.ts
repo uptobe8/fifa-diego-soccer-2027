@@ -471,6 +471,9 @@ export class Footballer implements PlayerVisual {
         this.setTarget('OverhandThrow', 1);
         break;
       }
+      case Anim.Bicycle:
+      case Anim.Scissors:
+      case Anim.Flick:
       case Anim.Header:
       case Anim.Dive: {
         rate = 20;
@@ -662,6 +665,17 @@ export class Footballer implements PlayerVisual {
         this.rot('neck_01', X, -0.3 * back + (t > c ? 0.4 : 0));
         break;
       }
+      case Anim.Bicycle:
+      case Anim.Scissors: {
+        const u=clamp(t/.95,0,1),strike=Math.sin(Math.PI*clamp(t/.42,0,1)),lift=Math.sin(Math.PI*u);
+        this.rot('thigh_r',X,-1.7*strike-.35*lift);this.rot('calf_r',X,.15+.4*(1-strike)*lift);
+        this.rot('thigh_l',X,.8*strike-.55*lift);this.rot('calf_l',X,1.05*lift);
+        this.rot('upperarm_l',Z,.85*lift);this.rot('upperarm_r',Z,-.85*lift);break;
+      }
+      case Anim.Flick: {
+        const u=Math.sin(Math.PI*clamp(t/.48,0,1));this.rot('thigh_r',X,-1.05*u);this.rot('calf_r',X,.95*u);this.rot('thigh_l',X,-.45*u);this.rot('calf_l',X,.65*u);break;
+      }
+      case Anim.Nutmeg:
       case Anim.Skill: {
         const u = clamp(t / 0.3, 0, 1);
         this.rot('thigh_r', Y, Math.sin(u * Math.PI * 2) * 0.6);
@@ -686,7 +700,8 @@ export class Footballer implements PlayerVisual {
     this.lean.pitch += (leanTarget.pitch - this.lean.pitch) * k;
     this.lean.roll += (leanTarget.roll - this.lean.roll) * k;
     this.pivot.rotation.z = this.roll - this.lean.roll;
-    this.pivot.rotation.x = this.lean.pitch;
+    this.pivot.rotation.x = this.lean.pitch+(s.anim===Anim.Bicycle?-1.35*Math.sin(Math.PI*clamp(t/.95,0,1)):0);
+    if(s.anim===Anim.Scissors)this.pivot.rotation.z+=1.25*Math.sin(Math.PI*clamp(t/.95,0,1));
     // Tilt about the feet, not the hips: shift the hips the other way so the planted feet stay put.
     this.pivot.position.x = PIVOT_HEIGHT * Math.sin(this.lean.roll);
     this.pivot.position.z = PIVOT_HEIGHT * Math.sin(this.lean.pitch);

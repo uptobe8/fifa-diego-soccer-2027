@@ -1,6 +1,7 @@
 import { Frame, PF, P_STRIDE, FLAG_HUMAN } from '../game/frames';
 import { Match, type MatchEvents } from '../sim/match';
 import { emptyInput, type InputFrame, type ActionName } from '../sim/human';
+import {TECHNIQUES} from '../sim/player';
 import type { MatchFormat } from '../sim/config';
 
 export interface OnlineConfig {format:MatchFormat;duration:number;seed:number;teams:[string,string]}
@@ -22,6 +23,7 @@ export function safeInput(raw:unknown):InputFrame {
  const q=raw as Partial<InputFrame>;
  f.move={x:bound(q.move?.x,-1,1),z:bound(q.move?.z,-1,1)};
  const len=Math.hypot(f.move.x,f.move.z);if(len>1){f.move.x/=len;f.move.z/=len;}
+ if(q.technique&&TECHNIQUES.includes(q.technique))f.technique=q.technique;
  f.sprint=q.sprint===true;f.passOnPress=q.passOnPress===true;f.shotOnPress=q.shotOnPress===true;
  f.defendScheme=q.defendScheme==='direct'||q.defendScheme==='keys'?q.defendScheme:'pad';
  if(q.aim&&finite(q.aim.x)&&finite(q.aim.z))f.aim={x:bound(q.aim.x,-60,60),z:bound(q.aim.z,-40,40)};
@@ -29,6 +31,7 @@ export function safeInput(raw:unknown):InputFrame {
  return f;
 }
 export function mergeInput(previous:InputFrame,next:InputFrame):InputFrame{
+ next.technique=next.technique??previous.technique;
  for(const k of Object.keys(next.buttons) as ActionName[]){next.buttons[k].pressed ||=previous.buttons[k].pressed;next.buttons[k].released ||=previous.buttons[k].released;}
  return next;
 }

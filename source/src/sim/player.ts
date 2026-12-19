@@ -30,14 +30,23 @@ export enum Anim {
   Dejected = 12,
   GkReady = 13,
   Fallen = 14,
+  Nutmeg = 15,
+  Flick = 16,
+  Bicycle = 17,
+  Scissors = 18,
 }
 
 /** What kind of kick is being played; it decides the ball's trajectory and how the rules treat it. */
 export type KickKind = 'shot' | 'pass' | 'through' | 'lob' | 'chip' | 'header' | 'clear' | 'touch';
 
 /** A kick a controller asks for. The world applies it at the moment of foot contact, not when requested. */
+export type DribbleTechnique='feint'|'nutmeg'|'flick';
+export type FinishTechnique='chip'|'header'|'bicycle'|'scissors';
+export type Technique=DribbleTechnique|FinishTechnique;
+export const TECHNIQUES:readonly Technique[]=['feint','nutmeg','flick','chip','header','bicycle','scissors'];
 export interface KickRequest {
   kind: KickKind;
+  technique?: FinishTechnique;
   /** 0..1 */
   power: number;
   /** Desired horizontal direction (normalised) — for passes this points at the target. */
@@ -63,7 +72,7 @@ export interface PlayerCommand {
   face?: Vec2 | null;
   kick?: KickRequest | null;
   tackle?: 'stand' | 'slide' | null;
-  skill?: { x: number; z: number } | null;
+  skill?: { x: number; z: number; technique?:DribbleTechnique } | null;
   /** Goalkeeper dive request: lateral direction (+1/-1 relative to the z axis) and height 0..1. */
   dive?: { z: number; height: number } | null;
 }
