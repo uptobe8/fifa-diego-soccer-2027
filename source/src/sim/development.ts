@@ -49,23 +49,27 @@ export function tacticalProfile<T extends Pick<AIProfile,'press'|'markDistance'|
  if(plan.attack==='wide'){t.runs=Math.max(.7,base.runs);t.vision=Math.max(.7,base.vision);}
  return t;
 }
-export type DrillType='shooting'|'freeKick'|'oneOnOne'|'dribbling'|'passing'|'combination';
+export type DrillType='shooting'|'freeKick'|'oneOnOne'|'dribbling'|'passing'|'combination'|'penaltyTraining';
+export type PenaltyTrainingResult='goal'|'saved'|'miss';
 export const drills:Record<DrillType,{name:string;description:string;target:number}>={
  shooting:{name:'Disparos',description:'Consigue 5 tiros a puerta contra el portero.',target:5},
  freeKick:{name:'Faltas directas',description:'Apunta con la flecha, elige elevación, efecto y potencia. Marca 3 goles con barrera.',target:3},
  oneOnOne:{name:'Uno contra uno',description:'Conduce, regatea o dispara ante un portero que sale y se lanza. Marca 5 goles.',target:5},
+ penaltyTraining:{name:'Entrenamiento de penaltis',description:'Lanza una ronda de 10 penaltis: goles, paradas y fallos.',target:10},
  dribbling:{name:'Circuito de regate',description:'Conduce el balón por los 5 círculos amarillos, en orden.',target:5},
  passing:{name:'Pases',description:'Completa 10 pases entre compañeros.',target:10},
  combination:{name:'Jugadas de ataque',description:'Marca 3 goles después de encadenar 2 pases completados en la misma posesión.',target:3}
 };
 export class Drill{
  progress=0;attempts=0;private chain=0;readonly target:number;
+ readonly results:PenaltyTrainingResult[]=[];private penaltyPending=false;
  constructor(readonly type:DrillType){this.target=drills[type].target;}
- get done(){return this.progress>=this.target;}
+ get done(){return this.type==='penaltyTraining'?this.results.length>=this.target:this.progress>=this.target;}
  private add(){this.progress=Math.min(this.target,this.progress+1);}
- shot(onTarget:boolean){if(this.type==='shooting'){this.attempts++;if(onTarget)this.add();}if(this.type==='freeKick'||this.type==='oneOnOne')this.attempts++;}
+ shot(onTarget:boolean){if(this.type==='shooting'){this.attempts++;if(onTarget)this.add();}if(this.type==='freeKick'||this.type==='oneOnOne')this.attempts++;if(this.type==='penaltyTraining'&&!this.done&&!this.penaltyPending){this.attempts++;this.penaltyPending=true;}}
+ finishPenalty(result:PenaltyTrainingResult):void{if(this.type!=='penaltyTraining'||!this.penaltyPending||this.done)return;this.penaltyPending=false;this.results.push(result);if(result==='goal')this.add();}
  pass(){if(this.type==='passing')this.add();if(this.type==='combination')this.chain++;}
- goal(){if(this.type==='freeKick'||this.type==='oneOnOne'||this.type==='combination'&&this.chain>=2)this.add();this.chain=0;}
+ goal(){if(this.type==='penaltyTraining')this.finishPenalty('goal');else if(this.type==='freeKick'||this.type==='oneOnOne'||this.type==='combination'&&this.chain>=2)this.add();this.chain=0;}
  gate(){if(this.type==='dribbling')this.add();}
  interrupt(){this.chain=0;}
  get gatePosition():{x:number;z:number}|null{if(this.type!=='dribbling'||this.done)return null;return [{x:-9,z:-5},{x:-3,z:5},{x:3,z:-5},{x:9,z:5},{x:15,z:0}][this.progress];}

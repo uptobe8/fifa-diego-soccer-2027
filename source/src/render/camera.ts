@@ -411,9 +411,9 @@ export class CameraRig {
           break;
         }
         case 'freeKick': {
-          const sx=inp.focus?.x??inp.ball.x;
-          this.desiredPos.set(sx-8,3.8,.7);
-          look.set(L2-5,1.35,0);
+          const s=inp.focus??inp.ball,dir=inp.attackDir,goal=dir*L2;
+          this.desiredPos.set(s.x-dir*8.6,4.2,s.z);
+          look.set(lerp(s.x,goal,.65),1.05,s.z*.24);
           posRate=5;lookRate=5;fov=43;
           break;
         }

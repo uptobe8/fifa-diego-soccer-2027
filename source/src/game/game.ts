@@ -93,24 +93,25 @@ export class Game implements UIHost {
     if(!type){this.startMatch('practice');return;}
     this.managementTicket=null;this.managementRecorded=false;this.launchTeams=null;this.cupMatch=null;
     this.audio.unlock();this.applyVolumes();this.audio.startCrowd();
-    this.launch({mode:'practice',format:type==='freeKick'||type==='oneOnOne'?'11v11':'5v5',difficulty:this.settings.difficulty,duration:9999,replays:false,autoSwitch:true,seed:1,drill:type});
+    this.launch({mode:'practice',format:type==='freeKick'||type==='oneOnOne'||type==='penaltyTraining'?'11v11':'5v5',difficulty:this.settings.difficulty,duration:9999,replays:false,autoSwitch:true,seed:1,drill:type});
   }
   private clearDrillUI():void{this.freeKickPanel?.remove();this.freeKickPanel=null;if(this.freeKickGuide){this.freeKickGuide.removeFromParent();this.freeKickGuide.geometry.dispose();this.freeKickGuide.material.dispose();this.freeKickGuide=null;}this.freeKickGuideKey='';if(this.drillMarker){this.drillMarker.removeFromParent();this.drillMarker.geometry.dispose();(this.drillMarker.material as THREE.Material).dispose();this.drillMarker=null;}this.drillHud?.remove();this.drillHud=null;this.drillHudKey='';}
   private updateDrillUI():void{
     const d=this.match?.drill;if(!d)return;
     if(!this.drillHud){this.drillHud=document.createElement('div');this.drillHud.className='drill-hud';this.drillHud.setAttribute('role','status');(document.getElementById('app')??document.body).append(this.drillHud);}
     this.drillHud.hidden=this.state!=='playing';
-    const key=d.type+':'+d.progress+':'+d.attempts;
-    if(key!==this.drillHudKey){this.drillHudKey=key;this.drillHud.textContent=drills[d.type].name+' · '+d.progress+'/'+d.target+' · '+(d.done?'OBJETIVO COMPLETADO':drills[d.type].description);}
+    const key=d.type+':'+d.progress+':'+d.attempts+':'+d.results.length;
+    if(key!==this.drillHudKey){this.drillHudKey=key;this.drillHud.textContent=d.type==='penaltyTraining'?'PENALTIS · '+d.results.length+'/10 · '+d.progress+' GOLES · '+d.results.map(x=>x==='goal'?'G':x==='saved'?'P':'F').join(' ')+' · '+(d.done?'RONDA COMPLETADA':'G = gol · P = parada · F = fallo'):drills[d.type].name+' · '+d.progress+'/'+d.target+' · '+(d.done?'OBJETIVO COMPLETADO':drills[d.type].description);}
     this.updateFreeKickUI();
     const gate=d.gatePosition;
     if(gate){if(!this.drillMarker){this.drillMarker=new THREE.Mesh(new THREE.RingGeometry(1.45,1.9,32),new THREE.MeshBasicMaterial({color:0xffe235,side:THREE.DoubleSide,depthWrite:false}));this.drillMarker.rotation.x=-Math.PI/2;this.renderer.scene.add(this.drillMarker);}this.drillMarker.position.set(gate.x,.055,gate.z);this.drillMarker.visible=true;}else if(this.drillMarker)this.drillMarker.visible=false;
   }
   private updateFreeKickUI():void{
-    const m=this.match;if(!m||m.drill?.type!=='freeKick')return;
+    const m=this.match;if(!m||!m.setPieceTraining)return;
+    const done=m.drill?.type==='penaltyTraining'&&m.drill.done&&m.phase!=='goal';
     const visible=m.aimingFreeKick&&this.state==='playing';
     if(!this.freeKickPanel){
-      const panel=document.createElement('section');panel.className='free-kick-controls';panel.setAttribute('aria-label','Ajustes de falta directa');
+      const panel=document.createElement('section');panel.className='free-kick-controls';panel.setAttribute('aria-label','Ajustes de lanzamiento');
       const fields=[['side','Dirección',-1,1,.05],['height','Elevación',.15,2.8,.05],['curl','Efecto',-1,1,.05],['power','Potencia',.35,.95,.01]] as const;
       for(const [key,name,min,max,step] of fields){
         const label=document.createElement('label'), title=document.createElement('span'), out=document.createElement('output'), slider=document.createElement('input');
@@ -118,12 +119,17 @@ export class Game implements UIHost {
         slider.addEventListener('input',()=>this.match?.setFreeKickAim(key,Number(slider.value)));
         label.append(title,out,slider);panel.append(label);
       }
-      const shoot=document.createElement('button');shoot.type='button';shoot.className='btn primary';shoot.textContent='TIRAR';shoot.addEventListener('click',()=>this.match?.requestFreeKick());panel.append(shoot);
+      const shoot=document.createElement('button');shoot.type='button';shoot.className='btn primary set-piece-shoot';shoot.textContent='TIRAR';shoot.addEventListener('click',()=>{this.match?.requestFreeKick();shoot.blur();this.renderer.canvas.focus?.();});panel.append(shoot);
+      const repeat=document.createElement('button');repeat.type='button';repeat.className='btn primary new-penalty-round';repeat.textContent='NUEVA RONDA DE 10';repeat.hidden=true;repeat.addEventListener('click',()=>this.restart());panel.append(repeat);
       (document.getElementById('app')??document.body).append(panel);this.freeKickPanel=panel;
     }
-    this.freeKickPanel.hidden=!visible;
+    this.freeKickPanel.hidden=!visible&&!(done&&this.state==='playing');
+    this.freeKickPanel.classList.toggle('round-complete',!!done);
+    this.freeKickPanel.querySelectorAll('label,.set-piece-shoot').forEach(e=>(e as HTMLElement).hidden=!!done);
+    this.freeKickPanel.querySelector<HTMLElement>('.new-penalty-round')!.hidden=!done;
     if(this.freeKickGuide)this.freeKickGuide.visible=visible;
     if(!visible)return;
+    this.freeKickPanel.querySelector<HTMLButtonElement>('.set-piece-shoot')!.disabled=!!(m.human?.activeKick||m.human?.pendingKick);
     const a=m.freeKickAim;
     for(const slider of this.freeKickPanel.querySelectorAll<HTMLInputElement>('input[data-aim]')){
       const k=slider.dataset.aim as keyof typeof a;
@@ -135,13 +141,12 @@ export class Game implements UIHost {
       this.freeKickGuide=new THREE.Line(new THREE.BufferGeometry(),new THREE.LineBasicMaterial({color:0xe9ff56,depthTest:false,transparent:true,opacity:.9}));
       this.freeKickGuide.renderOrder=30;this.renderer.scene.add(this.freeKickGuide);
     }
-    const b=m.world.ball.pos,req=m.freeKickRequest(),key=[b.x,b.z,a.side,a.height,a.curl,a.power].join(':');
+    const b=m.world.ball.pos,key=[b.x,b.z,a.side,a.height,a.curl,a.power].map(x=>x.toFixed(3)).join(':');
     if(key===this.freeKickGuideKey)return;this.freeKickGuideKey=key;
-    // Direction and elevation guide, not a guarantee of exact impact.
-    const points:THREE.Vector3[]=[];
-    const travel=Math.min(12,req.dir.x),rise=.65+a.height*.55+(1-a.power)*1.5;
-    for(let i=0;i<=24;i++){const t=i/24;points.push(new THREE.Vector3(b.x+travel*t,b.y+.08+rise*Math.sin(t*Math.PI*.65),b.z+req.dir.z*(travel/req.dir.x)*t+a.curl*1.15*t*(1-t)*4));}
-    const tip=points[points.length-1],prev=points[points.length-4],forward=tip.clone().sub(prev).normalize(),side=new THREE.Vector3(-forward.z,0,forward.x).normalize().multiplyScalar(.34),back=tip.clone().addScaledVector(forward,-.7);
+    // Nominal trajectory of the real physics, without player collisions or execution error.
+    const points=m.trainingShotPreview().map(p=>new THREE.Vector3(p.x,Math.max(.18,p.y),p.z));
+    if(points.length<2)return;
+    const tip=points[points.length-1],prev=points[Math.max(0,points.length-4)],forward=tip.clone().sub(prev).normalize(),side=new THREE.Vector3(-forward.z,0,forward.x).normalize().multiplyScalar(.34),back=tip.clone().addScaledVector(forward,-.7);
     points.push(back.clone().add(side),tip.clone(),back.clone().sub(side));
     this.freeKickGuide.geometry.dispose();this.freeKickGuide.geometry=new THREE.BufferGeometry().setFromPoints(points);
   }
@@ -542,7 +547,7 @@ export class Game implements UIHost {
       this.cam.cinematic = { kind: 'attract', t: 0 };
     } else if (opts.mode === 'penalties') {
       this.cam.cinematic = { kind: 'penShoot' };
-    } else if(opts.drill==='freeKick'){
+    } else if(opts.drill==='freeKick'||opts.drill==='penaltyTraining'){
       this.cam.cinematic={kind:'freeKick'};
     } else if(opts.drill==='oneOnOne'){
       this.cam.cinematic=null;
@@ -1657,7 +1662,7 @@ export class Game implements UIHost {
     this.diag.frameInterp(alpha, view.snapsLastFrame, this.replay ? 'replay' : running ? 'live' : 'paused');
 
     // Camera.
-    if(m.drill?.type==='freeKick'){
+    if(m.setPieceTraining){
       if(m.aimingFreeKick&&this.cam.cinematic?.kind!=='freeKick'){this.cam.cinematic={kind:'freeKick'};this.cam.cut();}
       else if(!m.aimingFreeKick&&this.cam.cinematic?.kind==='freeKick'){this.cam.cinematic=null;this.cam.cut();}
     }

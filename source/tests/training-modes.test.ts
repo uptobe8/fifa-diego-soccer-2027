@@ -9,7 +9,7 @@ describe('Entrenamientos individuales',()=>{
    expect(Object.keys(drills)).toContain('oneOnOne');
    expect(Object.keys(drills)).toContain('penaltyTraining');
  });
- it('faces the goal from all direct free-kick positions',()=>{
+ it('faces the goal and stands behind the ball after a direct free-kick reset',()=>{
    const m=start('freeKick'),h=m.human!;
    expect(m.world.players.filter(p=>p.team===0)).toHaveLength(1);
    expect(m.world.players.filter(p=>p.team===1&&!p.isGK)).toHaveLength(3);
@@ -20,12 +20,12 @@ describe('Entrenamientos individuales',()=>{
  });
  it('uses the selected height, power, direction and curl on a real kick',()=>{
    const m=start('freeKick');
-   Object.assign(m.trainingAim,{side:.55,height:1.9,curve:-.8,power:.86});
-   const req=m.trainingShotRequest();
+   Object.assign(m.freeKickAim,{side:.55,height:1.9,curl:-.8,power:.86});
+   const req=m.freeKickRequest();
    expect(req).toMatchObject({kind:'shot',height:1.9,curl:-.8,power:.86});
    expect(req.dir.z).toBeGreaterThan(0);
    const preview=m.trainingShotPreview();expect(preview.length).toBeGreaterThan(3);
-   expect(m.requestTrainingShot()).toBe(true);
+   expect(m.requestFreeKick()).toBe(true);
    for(let i=0;i<180&&m.phase==='restart';i++)m.step(dt,emptyInput());
    expect(m.drill!.attempts).toBe(1);
    expect(m.world.lastKick?.kind).toBe('shot');
@@ -61,14 +61,14 @@ describe('Entrenamientos individuales',()=>{
    expect(w.ball.pos.x).toBeCloseTo(spot);
    m.practiceReset();expect(m.drill!.attempts).toBe(0);
    for(let i=0;i<10;i++){
-     w.applyKick(h,m.trainingShotRequest(),false);
+     w.applyKick(h,m.freeKickRequest(),false);
      expect(m.drill!.attempts).toBe(i+1);
      m.practiceReset();
      expect(m.drill!.results).toHaveLength(i+1);
      if(i<9)expect(w.ball.pos.x).toBeCloseTo(spot);
    }
    expect(m.drill!.done).toBe(true);
-   expect(m.requestTrainingShot()).toBe(false);
+   expect(m.requestFreeKick()).toBe(false);
    const t=w.time;m.step(dt,emptyInput());expect(w.time).toBe(t);
  });
 });
