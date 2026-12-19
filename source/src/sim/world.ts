@@ -80,6 +80,7 @@ export class World {
   possessionTeam: TeamId | null = null;
   lastKick: LastKick | null = null;
   private nutmegTarget:{id:number;until:number}|null=null;
+  private flickUntil=-Infinity;
   /** When set, only this player may touch the ball (set pieces). */
   restrictTouchTo: number | null = null;
   /** How a held ball is carried. */
@@ -130,7 +131,7 @@ export class World {
   clearPossession(): void {
     this.controllerId = null;
     this.lastKick = null;
-    this.nutmegTarget=null;
+    this.nutmegTarget=null;this.flickUntil=-Infinity;
   }
 
   // ---------------------------------------------------------------------------
@@ -302,6 +303,8 @@ export class World {
     if(technique==='flick'){
       const len=hyp(dir.x,dir.z);const dx=len>.2?dir.x/len:fx,dz=len>.2?dir.z/len:fz;
       p.setAnim(Anim.Flick,.48);p.vy=3.1;p.y=.025;p.evade=.5;p.burst=.65;
+      // The toe scoops the ball clear of the grass at contact; a sliding foot can no longer reach it.
+      ball.pos.y=Math.max(ball.pos.y,BALL.radius+.16);this.flickUntil=this.time+.24;
       ball.vel.set(dx*4.2,5.3,dz*4.2);ball.spin.set(0,0,0);ball.grounded=false;
       this.controllerId=null;this.lastKick=null;p.noControl=.36;p.vel.set(dx*3.2,dz*3.2);
       this.markTouch(p);this.events.emit('skill',{playerId:p.id});return;
@@ -897,7 +900,8 @@ export class World {
       const fx = Math.cos(t.facing),
         fz = Math.sin(t.facing);
       const reach = slide ? 1.25 : 0.95;
-      const ballLow = ball.pos.y < 0.7 && ball.heldBy === null;
+      const reachHeight=slide&&this.time<this.flickUntil&&ball.vel.y>0?.25:.7;
+      const ballLow = ball.pos.y < reachHeight && ball.heldBy === null;
 
       const seg = pointSegmentDistXZ(ball.pos.x, ball.pos.z, t.pos.x, t.pos.z, t.pos.x + fx * reach, t.pos.z + fz * reach);
       const ctrl = this.controller;
