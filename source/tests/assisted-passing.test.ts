@@ -1,6 +1,6 @@
 import {describe,it,expect} from 'vitest';
 import {Match} from '../src/sim/match';
-import {passRequest,emptyInput} from '../src/sim/human';
+import {passRequest} from '../src/sim/human';
 import {emptyCommand} from '../src/sim/player';
 const setup=()=>{const m=new Match({mode:'match',format:'11v11',difficulty:'medium',duration:300,replays:false,seed:7}),w=m.world,h=m.human!;m.phase='playing';w.restrictTouchTo=null;w.secondTouchBan=null;for(const p of w.players)p.place(p.team===h.team?-42:45,p.index*2-12,0);h.place(0,0,0);w.ball.reset(.55,0);w.clearPossession();w.controllerId=h.id;w.possessionTeam=h.team;const allies=w.players.filter(p=>p.team===h.team&&p.id!==h.id&&!p.isGK);return {m,w,h,allies};};
 describe('assisted passes',()=>{
