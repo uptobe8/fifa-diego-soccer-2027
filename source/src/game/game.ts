@@ -126,15 +126,13 @@ export class Game implements UIHost {
     if(!visible){if(this.techniquePanel)this.techniquePanel.hidden=true;return;}
     if(!this.techniquePanel){
       const panel=document.createElement('section');panel.className='technique-panel';panel.setAttribute('aria-label','Habilidades del jugador');
-      const toggle=document.createElement('button');toggle.type='button';toggle.className='btn technique-toggle';toggle.textContent='HABILIDADES';toggle.setAttribute('aria-expanded','false');
-      const choices=document.createElement('div');choices.className='technique-choices';choices.hidden=true;
-      toggle.addEventListener('click',()=>{choices.hidden=!choices.hidden;toggle.setAttribute('aria-expanded',String(!choices.hidden));toggle.blur();});
-      const groups:Array<[string,Array<[Technique,string]>]>=[['REGATES',[['feint','Amague y salida'],['nutmeg','Caño'],['flick','Levantar balón']]],['REMATES',[['bicycle','Chilena'],['chip','Picadora'],['header','Cabezazo dirigido'],['scissors','Tijereta']]]];
-      for(const [title,options] of groups){const group=document.createElement('div');group.className='technique-group';const heading=document.createElement('strong');heading.textContent=title;group.append(heading);for(const [id,label] of options){const b=document.createElement('button');b.type='button';b.className='btn technique-action';b.dataset.technique=id;b.textContent=label;b.addEventListener('click',()=>{this.queuedTechnique=id;choices.hidden=true;toggle.setAttribute('aria-expanded','false');b.blur();this.renderer.canvas.focus?.();});group.append(b);}choices.append(group);}
-      const hint=document.createElement('small');hint.textContent='Regates: con balón. Remates aéreos: al llegar un centro. Apunta con el joystick.';choices.append(hint);
-      panel.append(toggle,choices);(document.getElementById('app')??document.body).append(panel);this.techniquePanel=panel;
+      const choices=document.createElement('div');choices.className='technique-choices';
+      const groups:Array<[string,Array<[Technique,string]>]>=[['REGATES',[['feint','Amague'],['nutmeg','Caño'],['flick','Elevar']]],['REMATES',[['bicycle','Chilena'],['chip','Picadora'],['header','Cabezazo'],['scissors','Tijereta']]]];
+      for(const [title,options] of groups){const group=document.createElement('div');group.className='technique-group';const heading=document.createElement('strong');heading.textContent=title;group.append(heading);for(const [id,label] of options){const b=document.createElement('button');b.type='button';b.className='btn technique-action';b.dataset.technique=id;b.textContent=label;const activate=()=>{this.queuedTechnique=id;b.blur();this.renderer.canvas.focus?.();};b.addEventListener('pointerdown',e=>{e.preventDefault();activate();});b.addEventListener('click',e=>{if(e.detail===0)activate();});group.append(b);}choices.append(group);}
+      panel.append(choices);(document.getElementById('app')??document.body).append(panel);this.techniquePanel=panel;
     }
     this.techniquePanel.hidden=false;
+    this.techniquePanel.classList.toggle('skills-left',!!this.input.touch?.el.classList.contains('left-handed'));
   }
   private updateFreeKickUI():void{
     const m=this.match;if(!m||!m.setPieceTraining)return;

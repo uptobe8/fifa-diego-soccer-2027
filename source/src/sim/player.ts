@@ -59,6 +59,8 @@ export interface KickRequest {
   curl?: number;
   /** Intended receiver id (for passes). */
   receiver?: number;
+  /** Human-assisted delivery, refreshed at actual ball contact. */
+  assisted?:boolean;
   /** Aim error std-dev (radians), applied at contact. */
   error?: number;
 }

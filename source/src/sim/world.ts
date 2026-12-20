@@ -27,7 +27,7 @@
 
 import { attributeFactor } from './attributes';
 import { BALL, GK, KICK_TIMING, PLAYER, PitchConfig, TeamId } from './config';
-import { Ball, BallContact, groundPassSpeed, passEndSpeed, predictBall } from './ball';
+import { Ball, BallContact, groundPassSpeed, groundTravelTime, passEndSpeed, predictBall } from './ball';
 import { Anim, KickRequest, Player, PlayerCommand } from './player';
 import { Emitter } from '../core/events';
 import { Rng } from '../core/rng';
@@ -380,6 +380,21 @@ export class World {
   applyKick(p: Player, k: KickRequest, throwRoll: boolean): void {
     const ball = this.ball;
     const rng = this.rng;
+    if(k.assisted&&k.receiver!=null&&(k.kind==='pass'||k.kind==='through'||k.kind==='lob')){
+      const receiver=this.players[k.receiver];
+      if(receiver&&receiver.team===p.team&&!receiver.sentOff){
+        const dist=hyp(receiver.pos.x-ball.pos.x,receiver.pos.z-ball.pos.z);
+        const travel=groundTravelTime(groundPassSpeed(dist,passEndSpeed(dist,k.power)),dist);
+        const lead=k.kind==='lob'?.9:clamp(Number.isFinite(travel)?travel*.62:.45,.15,1.1);
+        let tx=receiver.pos.x+receiver.vel.x*lead,tz=receiver.pos.z+receiver.vel.z*lead;
+        if(k.kind==='through'){
+          const sp=receiver.speed,dir=this.attackDir(p.team),rx=sp>1.5?receiver.vel.x/sp:dir,rz=sp>1.5?receiver.vel.z/sp:0;
+          const run=lerp(3,8,k.power);tx=receiver.pos.x+(rx*.7+dir*.3)*run;tz=receiver.pos.z+rz*.7*run;
+        }
+        tx=clamp(tx,-this.pitch.length/2+.5,this.pitch.length/2-.5);tz=clamp(tz,-this.pitch.width/2+.5,this.pitch.width/2-.5);
+        k={...k,target:{x:tx,z:tz},dir:{x:tx-ball.pos.x,z:tz-ball.pos.z}};
+      }
+    }
     let dirX = k.dir.x,
       dirZ = k.dir.z;
     const dl = hyp(dirX, dirZ) || 1;
@@ -454,7 +469,7 @@ export class World {
         v = clamp(v, 5.5, 27);
         vx = dirX * v;
         vz = dirZ * v;
-        vy = this.holdStyle === 'throw' && ball.pos.y > 1.5 ? 2.5 : v > 20 ? 1.2 : 0.2;
+        vy = this.holdStyle === 'throw' && ball.pos.y > 1.5 ? 2.5 : k.assisted ? 0 : v > 20 ? 1.2 : 0.2;
         break;
       }
       case 'lob':
@@ -637,7 +652,7 @@ export class World {
         const rel = hyp(ball.vel.x - p.vel.x, ball.vel.z - p.vel.z);
         // Very fast balls are deflected rather than trapped (handled by body collisions),
         // unless the player is a goalkeeper who can use their hands.
-        if (rel > 19 && !p.isGK) continue;
+        if (rel > (intended?22:19) && !p.isGK) continue;
         // Cutting out a moving pass meant for someone else is a skill, not automatic:
         // the faster the ball, the harder it is to read and trap. One attempt per pass.
         const lk = this.lastKick;
@@ -659,7 +674,7 @@ export class World {
             continue;
           }
         }
-        const score = d - (p.humanControlled ? 0.1 : 0);
+        const score = d - (p.humanControlled ? 0.1 : 0) - (intended?.18:0);
         if (score < bestD) {
           bestD = score;
           best = p;

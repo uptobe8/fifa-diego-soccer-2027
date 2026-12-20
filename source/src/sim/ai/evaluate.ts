@@ -246,7 +246,7 @@ export function pickPassTarget(world: World, passer: Player, dirX: number, dirZ:
   let best: Player | null = null;
   let bestScore = -Infinity;
   for (const t of world.players) {
-    if (t.team !== passer.team || t.id === passer.id) continue;
+    if (t.team !== passer.team || t.id === passer.id || t.sentOff) continue;
     const dx = t.pos.x - passer.pos.x,
       dz = t.pos.z - passer.pos.z;
     const d = hyp(dx, dz);

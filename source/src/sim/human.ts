@@ -18,6 +18,7 @@
 import { KickRequest, Player, PlayerCommand,type Technique } from './player';
 import { World } from './world';
 import { pickPassTarget } from './ai/evaluate';
+import {groundPassSpeed,groundTravelTime,passEndSpeed} from './ball';
 import { clamp, lerp, hyp } from '../core/math';
 
 export interface ButtonState {
@@ -174,9 +175,9 @@ export function humanCommand(world: World, p: Player, f: InputFrame, cmd: Player
     const power = f.passOnPress ? PASS_PRESS_POWER : chargeToPower(b.pass.held, 0.1);
     cmd.kick = passRequest(world, p, 'pass', power, ix, iz, ml <= 0.2);
   } else if (b.through.released) {
-    cmd.kick = passRequest(world, p, 'through', chargeToPower(b.through.held, 0.3), ix, iz);
+    cmd.kick = passRequest(world, p, 'through', chargeToPower(b.through.held, 0.3), ix, iz, ml<=.2);
   } else if (b.lob.released) {
-    cmd.kick = passRequest(world, p, 'lob', chargeToPower(b.lob.held, 0.3), ix, iz);
+    cmd.kick = passRequest(world, p, 'lob', chargeToPower(b.lob.held, 0.3), ix, iz, ml<=.2);
   }
   void ball;
   void dir;
@@ -232,19 +233,12 @@ export function passRequest(
   const L2 = world.pitch.length / 2,
     W2 = world.pitch.width / 2;
   const maxDist = kind === 'lob' ? world.pitch.length * 0.8 : world.pitch.length * 0.6;
-  let target = pickPassTarget(world, p, ix, iz, maxDist);
-  // No stick input and nobody in front: play it to the nearest outfield teammate.
-  if (!target && noDirection) {
-    let best = Infinity;
-    for (const t of world.players) {
-      if (t.team !== p.team || t.id === p.id || t.isGK) continue;
-      const d = t.pos.distanceTo(p.pos);
-      if (d < best && d < maxDist) {
-        best = d;
-        target = t;
-      }
-    }
-  }
+  const available=world.players.filter(t=>t.team===p.team&&t.id!==p.id&&!t.sentOff&&t.pos.distanceTo(p.pos)>1.2);
+  const nearest=()=>available.reduce<Player|null>((best,t)=>{const cost=(q:Player)=>q.pos.distanceTo(p.pos)+(q.isGK?15:0);return !best||cost(t)<cost(best)?t:best;},null);
+  // Neutral input means a short support pass, not an arbitrary pass in the direction of the last run.
+  let target=noDirection?nearest():pickPassTarget(world,p,ix,iz,maxDist);
+  // If the stick points into a gap, retain the nearest plausible teammate instead of kicking into empty space.
+  if(!target)target=nearest();
   let tx: number, tz: number;
   let receiver: number | undefined;
   if (target) {
@@ -259,7 +253,9 @@ export function passRequest(
       tx = target.pos.x + (rx * 0.7 + dir * 0.3) * lead;
       tz = target.pos.z + rz * 0.7 * lead;
     } else {
-      const lead = kind === 'lob' ? 0.9 : 0.45;
+      const dist=hyp(target.pos.x-ball.pos.x,target.pos.z-ball.pos.z);
+      const travel=groundTravelTime(groundPassSpeed(dist,passEndSpeed(dist,power)),dist);
+      const lead = kind==='lob'?.9:clamp(Number.isFinite(travel)?travel*.62:.45,.15,1.1);
       tx = target.pos.x + target.vel.x * lead;
       tz = target.pos.z + target.vel.z * lead;
     }
@@ -276,6 +272,7 @@ export function passRequest(
     dir: { x: tx - ball.pos.x, z: tz - ball.pos.z },
     target: { x: tx, z: tz },
     receiver,
-    error: kind === 'lob' ? 0.04 : 0.025,
+    assisted:receiver!==undefined,
+    error:kind==='lob'?.024:.008,
   };
 }

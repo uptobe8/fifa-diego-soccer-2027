@@ -1204,7 +1204,7 @@ export class Match {
     const dx = ix - h.pos.x,
       dz = iz - h.pos.z;
     const d = hyp(dx, dz);
-    if (d < 0.3) return;
+    if(d<.65){cmd.move.scale(.2);cmd.sprint=false;return;}
     const tx = dx / d,
       tz = dz / d;
     const early = w.time - lk.time < 0.45;
@@ -1271,6 +1271,7 @@ export class Match {
     if (!h || w.time - (team === 0 ? this.lastSwitchTime : this.awaySwitchTime) < 1.2) return;
     const ctrl = w.controller;
     if (ctrl && ctrl.team === team) return;
+    if(!ctrl&&w.lastKick?.receiver===h.id&&w.lastKick.team===team&&w.time-w.lastKick.time<3)return;
     let best: Player | null = null;
     let bt = Infinity;
     for (const p of w.players) {
