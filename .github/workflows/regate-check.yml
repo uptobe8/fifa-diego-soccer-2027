@@ -1,0 +1,20 @@
+name: Validar regate único
+on:
+  push:
+    branches: [single-regate-control]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - working-directory: source
+        run: npm ci
+      - working-directory: source
+        run: npx vitest run tests/random-regate.test.ts tests/skills-corners.test.ts tests/assisted-passing.test.ts tests/controls.test.ts tests/mobile-dribble.test.ts
+      - working-directory: source
+        run: npm run build
