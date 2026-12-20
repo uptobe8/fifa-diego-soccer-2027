@@ -2911,3 +2911,11 @@ a:focus-visible {
 .technique-group{display:grid;grid-template-columns:repeat(4,minmax(55px,1fr));gap:4px;align-items:center}.technique-group strong{grid-column:1/-1;font-size:10px;letter-spacing:.07em;color:#e9ff56}
 .technique-group:first-child{grid-template-columns:repeat(3,minmax(55px,1fr))}.technique-action.btn{min-height:36px;padding:5px 7px;text-align:center;font-size:11px;font-weight:700;line-height:1.05;touch-action:none;white-space:nowrap;background:#253c54e8;border:1px solid #7d9bb5;color:white;box-shadow:none}.technique-group:first-child .technique-action.btn{background:#275741ee;border-color:#76b98f}.technique-action.btn:active{background:#c9ef5e;color:#122318}
 @media (orientation:landscape) and (max-height:520px){.technique-panel{top:calc(var(--safe-t,0px) + 39px);right:var(--safe-r,12px)}.technique-choices{gap:4px;padding:5px}.technique-group{gap:3px;grid-template-columns:repeat(4,minmax(45px,1fr))}.technique-group:first-child{grid-template-columns:repeat(3,minmax(45px,1fr))}.technique-action.btn{min-height:29px;font-size:10px;padding:4px 5px}}
+
+/* Fourth native action button, aligned beside the pass and through-ball buttons. */
+.tb-d{width:76px;height:76px;right:108px;bottom:92px;background:rgba(126,65,194,.86);font-size:10px;letter-spacing:0;border-color:rgba(255,255,255,.55)}
+.tb-d:disabled{opacity:.42;pointer-events:none}
+.touch.left-handed .tb-d{right:auto;left:108px}
+.technique-group:first-child{grid-template-columns:repeat(4,minmax(55px,1fr))}
+.technique-group:first-child .technique-action.btn{background:#253c54e8;border-color:#7d9bb5}
+@media (orientation:landscape) and (max-height:520px){.tb-d{width:var(--small);height:var(--small);right:calc(var(--big) + 9px);bottom:calc(var(--small) + 13px);font-size:9px}.touch.left-handed .tb-d{right:auto;left:calc(var(--big) + 9px)}.technique-group:first-child{grid-template-columns:repeat(4,minmax(45px,1fr))}}

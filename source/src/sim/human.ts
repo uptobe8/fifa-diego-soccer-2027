@@ -146,7 +146,7 @@ export function humanCommand(world: World, p: Player, f: InputFrame, cmd: Player
     }
     return;
   }
-  if (b.skill.pressed) cmd.skill = { x: f.move.x, z: f.move.z };
+  if (b.skill.pressed&&ctrl?.id===p.id&&ball.heldBy===null) {cmd.skill={x:f.move.x,z:f.move.z,technique:'random'};return;}
 
   if (b.tackle.pressed) cmd.tackle = f.sprint ? 'slide' : 'stand';
 

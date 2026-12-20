@@ -287,10 +287,14 @@ export class World {
     const ball = this.ball;
     const fx = Math.cos(p.facing),
       fz = Math.sin(p.facing);
-    const technique=dir.technique;
-    if(technique==='nutmeg'){
-      const opponent=this.players.filter(o=>o.team!==p.team&&!o.isGK&&!o.sentOff).map(o=>({o,dx:o.pos.x-ball.pos.x,dz:o.pos.z-ball.pos.z,d:hyp(o.pos.x-ball.pos.x,o.pos.z-ball.pos.z)})).filter(q=>q.d>.55&&q.d<2.9&&(q.dx*fx+q.dz*fz)/q.d>.55&&(-q.dx*Math.cos(q.o.facing)-q.dz*Math.sin(q.o.facing))/q.d>.25).sort((a,b)=>a.d-b.d)[0];
-      if(!opponent)return;
+    let technique=dir.technique;
+    const opponent=technique==='nutmeg'||technique==='random'?this.players.filter(o=>o.team!==p.team&&!o.isGK&&!o.sentOff).map(o=>({o,dx:o.pos.x-ball.pos.x,dz:o.pos.z-ball.pos.z,d:hyp(o.pos.x-ball.pos.x,o.pos.z-ball.pos.z)})).filter(q=>q.d>.55&&q.d<2.9&&(q.dx*fx+q.dz*fz)/q.d>.55&&(-q.dx*Math.cos(q.o.facing)-q.dz*Math.sin(q.o.facing))/q.d>.25).sort((a,b)=>a.d-b.d)[0]:undefined;
+    if(technique==='random'){
+      const choices:('feint'|'nutmeg'|'flick')[]=opponent?['feint','nutmeg','flick']:['feint','flick'];
+      technique=choices[Math.min(choices.length-1,Math.floor(this.rng.next()*choices.length))];
+    }
+    if(technique==='nutmeg'&&!opponent)technique='feint';
+    if(technique==='nutmeg'&&opponent){
       const nx=opponent.dx/opponent.d,nz=opponent.dz/opponent.d;
       p.setAnim(Anim.Nutmeg,.32);p.burst=.85;p.evade=.35;
       opponent.o.fooled=.55;opponent.o.noControl=Math.max(opponent.o.noControl,.45);
@@ -314,7 +318,11 @@ export class World {
     p.evade = 0.5;
     let dx = dir.x,
       dz = dir.z;
-    if(technique==='feint'&&hyp(dx,dz)<.2){dx=fx*.35-fz*.94;dz=fz*.35+fx*.94;}
+    if(technique==='feint'){
+      // A forward joystick must still produce a visible change of direction.
+      const side=dx*(-fz)+dz*fx;
+      if(hyp(dx,dz)<.2||Math.abs(side)<.35){const sign=Math.abs(side)>.05?Math.sign(side):(this.rng.next()<.5?-1:1);dx=fx*.5-fz*.866*sign;dz=fz*.5+fx*.866*sign;}
+    }
     const mag = hyp(dx, dz);
     if (mag < 0.2) {
       // Step-over: no ball movement; fools nearby defenders.

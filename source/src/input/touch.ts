@@ -17,7 +17,7 @@
  * - A pause button. Gestures are blocked from scrolling / zooming the page during play.
  * Same game rules as every other device: these only produce the standard InputFrame actions.
  */
-export type TouchAction = 'shoot' | 'pass' | 'through' | 'tackle' | 'switch' | 'lob';
+export type TouchAction = 'shoot' | 'pass' | 'through' | 'tackle' | 'switch' | 'lob' | 'skill';
 
 const RADIUS = 56; // px: joystick throw
 const DEAD = 0.12;
@@ -52,6 +52,7 @@ export class TouchControls {
         <button class="tb tb-a" data-slot="0"><span></span></button>
         <button class="tb tb-b" data-slot="1"><span></span></button>
         <button class="tb tb-c" data-slot="2"><span></span></button>
+        <button class="tb tb-d" data-slot="3" type="button" aria-label="Regate"><span>REGATE</span></button>
       </div>
       <button class="touch-pause" aria-label="Pause">❚❚</button>`;
     parent.appendChild(el);
@@ -71,13 +72,14 @@ export class TouchControls {
         try { b.setPointerCapture(e.pointerId); } catch { /* pointer ended during rotation */ }
         const a = this.actionFor(+b.dataset.slot!);
         this.lastEventT = e.timeStamp || performance.now();
+        if(b.disabled)return;
         this.down.add(a);
         this.tapped.add(a);
         b.classList.add('on');
       });
       const up = (e: PointerEvent) => {
         e.preventDefault();
-        for (const a of ['shoot', 'pass', 'through', 'tackle', 'switch', 'lob'] as TouchAction[]) if (this.slotOf(a) === +b.dataset.slot!) this.down.delete(a);
+        for (const a of ['shoot', 'pass', 'through', 'tackle', 'switch', 'lob', 'skill'] as TouchAction[]) if (this.slotOf(a) === +b.dataset.slot!) this.down.delete(a);
         b.classList.remove('on');
       };
       b.addEventListener('pointerup', up);
@@ -150,15 +152,16 @@ export class TouchControls {
   }
 
   private actionFor(slot: number): TouchAction {
-    return (this.defending ? ['tackle', 'switch', 'lob'] : ['shoot', 'pass', 'through'])[slot] as TouchAction;
+    return (this.defending ? ['tackle', 'switch', 'lob', 'skill'] : ['shoot', 'pass', 'through', 'skill'])[slot] as TouchAction;
   }
   private slotOf(a: TouchAction): number {
-    return ({ shoot: 0, tackle: 0, pass: 1, switch: 1, through: 2, lob: 2 } as Record<TouchAction, number>)[a];
+    return ({ shoot: 0, tackle: 0, pass: 1, switch: 1, through: 2, lob: 2, skill:3 } as Record<TouchAction, number>)[a];
   }
   private relabel(): void {
-    const labels = this.defending ? ['Tackle', 'Switch', 'Slide'] : ['Shoot', 'Pass', 'Through'];
+    const labels = this.defending ? ['Tackle', 'Switch', 'Slide', 'REGATE'] : ['Shoot', 'Pass', 'Through', 'REGATE'];
     this.buttons.forEach((b, i) => {
       b.querySelector('span')!.textContent = labels[i];
+      if(i===3)b.disabled=this.defending;
     });
   }
 

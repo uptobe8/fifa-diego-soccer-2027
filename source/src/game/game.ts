@@ -127,7 +127,7 @@ export class Game implements UIHost {
     if(!this.techniquePanel){
       const panel=document.createElement('section');panel.className='technique-panel';panel.setAttribute('aria-label','Habilidades del jugador');
       const choices=document.createElement('div');choices.className='technique-choices';
-      const groups:Array<[string,Array<[Technique,string]>]>=[['REGATES',[['feint','Amague'],['nutmeg','Caño'],['flick','Elevar']]],['REMATES',[['bicycle','Chilena'],['chip','Picadora'],['header','Cabezazo'],['scissors','Tijereta']]]];
+      const groups:Array<[string,Array<[Technique,string]>]>=[['REMATES',[['bicycle','Chilena'],['chip','Picadora'],['header','Cabezazo'],['scissors','Tijereta']]]];
       for(const [title,options] of groups){const group=document.createElement('div');group.className='technique-group';const heading=document.createElement('strong');heading.textContent=title;group.append(heading);for(const [id,label] of options){const b=document.createElement('button');b.type='button';b.className='btn technique-action';b.dataset.technique=id;b.textContent=label;const activate=()=>{this.queuedTechnique=id;b.blur();this.renderer.canvas.focus?.();};b.addEventListener('pointerdown',e=>{e.preventDefault();activate();});b.addEventListener('click',e=>{if(e.detail===0)activate();});group.append(b);}choices.append(group);}
       panel.append(choices);(document.getElementById('app')??document.body).append(panel);this.techniquePanel=panel;
     }

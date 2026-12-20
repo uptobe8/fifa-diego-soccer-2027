@@ -1272,6 +1272,7 @@ export class Match {
     const ctrl = w.controller;
     if (ctrl && ctrl.team === team) return;
     if(!ctrl&&w.lastKick?.receiver===h.id&&w.lastKick.team===team&&w.time-w.lastKick.time<3)return;
+    if(!ctrl&&h.burst>0)return; // keep control of the dribbler while recovering the ball
     let best: Player | null = null;
     let bt = Infinity;
     for (const p of w.players) {

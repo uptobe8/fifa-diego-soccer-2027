@@ -74,7 +74,7 @@ export interface PlayerCommand {
   face?: Vec2 | null;
   kick?: KickRequest | null;
   tackle?: 'stand' | 'slide' | null;
-  skill?: { x: number; z: number; technique?:DribbleTechnique } | null;
+  skill?: { x: number; z: number; technique?:DribbleTechnique|'random' } | null;
   /** Goalkeeper dive request: lateral direction (+1/-1 relative to the z axis) and height 0..1. */
   dive?: { z: number; height: number } | null;
 }
